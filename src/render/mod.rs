@@ -283,10 +283,11 @@ pub fn render_frame(scene: &Scene, layout: &LayoutGraph, frame: &FrameState) -> 
             if let Some(label) = obj_def.label.as_deref() {
                 let text_color =
                     theme.resolve_color(obj_def.text_color.as_deref(), theme.text_primary);
+                let left_pad = if obj_def.icon.is_some() { 36.0 } else { 8.0 };
                 if let Some(label_rect) = Rect::from_xywh(
-                    rect.left() + 8.0,
+                    rect.left() + left_pad,
                     rect.top() + 8.0,
-                    (rect.width() - 16.0).max(1.0),
+                    (rect.width() - left_pad - 8.0).max(1.0),
                     (rect.height() - 16.0).max(1.0),
                 ) {
                     text_renderer.draw_text(

@@ -192,7 +192,8 @@ fn draw_svg_icon(pixmap: &mut Pixmap, rect: Rect, icon_path: &str, opacity: f32)
     let Ok(svg_data) = std::fs::read(icon_path) else {
         return;
     };
-    let Ok(tree) = resvg::usvg::Tree::from_data(&svg_data, &resvg::usvg::Options::default()) else {
+    let svg_text = String::from_utf8_lossy(&svg_data).replace("currentColor", "#38BDF8");
+    let Ok(tree) = resvg::usvg::Tree::from_data(svg_text.as_bytes(), &resvg::usvg::Options::default()) else {
         return;
     };
 
