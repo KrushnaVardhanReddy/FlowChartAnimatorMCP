@@ -200,6 +200,7 @@ mod tests {
             height: None,
             row,
             col,
+            icon: None,
         }
     }
 

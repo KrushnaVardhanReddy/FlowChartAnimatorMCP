@@ -52,6 +52,7 @@ pub struct Custom {
     pub fill: Option<String>,
     pub stroke: Option<String>,
     pub radius: f32,
+    pub icon: Option<String>,
 }
 
 pub fn create_object(def: &ObjectDef) -> Box<dyn DrawableObject> {
@@ -72,6 +73,7 @@ pub fn create_object(def: &ObjectDef) -> Box<dyn DrawableObject> {
             fill: def.fill.clone(),
             stroke: def.stroke.clone(),
             radius: 12.0,
+            icon: def.icon.clone(),
         }),
         _ => Box::new(Card {
             fill: def.fill.clone(),
@@ -177,7 +179,48 @@ impl DrawableObject for Custom {
         let fill = theme.resolve_color(self.fill.as_deref(), theme.surface);
         let stroke = theme.resolve_color(self.stroke.as_deref(), theme.accent);
         fill_and_stroke_path(pixmap, &path, fill, stroke, 2.0, state, theme);
+
+        if let Some(icon_path) = self.icon.as_deref() {
+            if icon_path.ends_with(".svg") {
+                draw_svg_icon(pixmap, rect, icon_path, state.opacity);
+            }
+        }
     }
+}
+
+fn draw_svg_icon(pixmap: &mut Pixmap, rect: Rect, icon_path: &str, opacity: f32) {
+    let Ok(svg_data) = std::fs::read(icon_path) else {
+        return;
+    };
+    let Ok(tree) = resvg::usvg::Tree::from_data(&svg_data, &resvg::usvg::Options::default()) else {
+        return;
+    };
+
+    let icon_size: u32 = 24;
+    let Some(mut icon_pixmap) = Pixmap::new(icon_size, icon_size) else {
+        return;
+    };
+
+    let svg_size = tree.size();
+    let scale_x = icon_size as f32 / svg_size.width().max(1.0);
+    let scale_y = icon_size as f32 / svg_size.height().max(1.0);
+    let transform = tiny_skia::Transform::from_scale(scale_x, scale_y);
+    resvg::render(&tree, transform, &mut icon_pixmap.as_mut());
+
+    let x = (rect.left() + 10.0).round() as i32;
+    let y = (rect.top() + (rect.height() - icon_size as f32) * 0.5).round() as i32;
+    let paint = tiny_skia::PixmapPaint {
+        opacity,
+        ..Default::default()
+    };
+    pixmap.draw_pixmap(
+        x,
+        y,
+        icon_pixmap.as_ref(),
+        &paint,
+        tiny_skia::Transform::identity(),
+        None,
+    );
 }
 
 impl DrawableObject for Database {
@@ -382,6 +425,7 @@ mod tests {
                 fill: Some("#DC382D".to_string()),
                 stroke: Some("#FFFFFF".to_string()),
                 radius: 12.0,
+                icon: None,
             }),
         ];
 
@@ -390,5 +434,22 @@ mod tests {
             obj.draw(&mut pixmap, rect, &state, &theme);
             assert!(count_non_zero_pixels(&pixmap) > 100);
         }
+    }
+
+    #[test]
+    fn custom_object_with_svg_icon_draws_without_panicking() {
+        let theme = Theme::whimsical_dark();
+        let state = ObjectAnimState::default();
+        let rect = Rect::from_xywh(10.0, 10.0, 160.0, 80.0).unwrap();
+        let obj = Custom {
+            fill: Some("#1E293B".to_string()),
+            stroke: Some("#38BDF8".to_string()),
+            radius: 12.0,
+            icon: Some("assets/icons/server.svg".to_string()),
+        };
+
+        let mut pixmap = Pixmap::new(180, 100).unwrap();
+        obj.draw(&mut pixmap, rect, &state, &theme);
+        assert!(count_non_zero_pixels(&pixmap) > 100);
     }
 }

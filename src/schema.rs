@@ -160,6 +160,8 @@ pub struct ObjectDef {
     pub row: Option<usize>,
     #[serde(default)]
     pub col: Option<usize>,
+    #[serde(default)]
+    pub icon: Option<String>,
 }
 
 fn default_object_type() -> String {
