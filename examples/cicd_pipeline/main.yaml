@@ -51,6 +51,7 @@ steps:
     target: git
     color: "#FBBF24"
     duration: 1000ms
+    narration: { text: "A developer pushes a new commit to the main branch." }
 
   - action: caption
     text: "Run lint and test suites in parallel"
@@ -62,6 +63,7 @@ steps:
         label: "Lint"
         color: "#60A5FA"
         duration: 1100ms
+        narration: { text: "The pipeline runs lint and test suites in parallel." }
       - action: send_packet
         from: git
         to: test
@@ -90,6 +92,7 @@ steps:
         label: "OK"
         color: "#34D399"
         duration: 1000ms
+        narration: { text: "Once checks pass, the container image is built." }
       - action: send_packet
         from: test
         to: build
@@ -105,6 +108,7 @@ steps:
     label: "v1.4.2"
     color: "#10B981"
     duration: 1100ms
+    narration: { text: "The verified image is deployed to production." }
   - action: highlight
     target: deploy
     color: "#10B981"

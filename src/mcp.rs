@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use rayon::prelude::*;
 use rmcp::{
     Error as McpError, ServerHandler,
@@ -7,11 +7,12 @@ use rmcp::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::export::{export_frames, ExportError};
+use crate::audio::{probe_audio_duration_ms, AudioError, HttpTts, TtsProvider};
+use crate::export::{export_frames_with_audio, ExportError, NarrationClip};
 use crate::layout::{compute_layout, LayoutError};
 use crate::render::{render_frame, resolution_for_aspect_ratio};
-use crate::schema::{Scene, SchemaError};
-use crate::timeline::Timeline;
+use crate::schema::{Scene, SchemaError, StepDef, TtsConfig, TtsProviderKind};
+use crate::timeline::{effective_duration_ms, Timeline};
 
 #[derive(Debug, thiserror::Error)]
 pub enum PipelineError {
@@ -21,6 +22,8 @@ pub enum PipelineError {
     Layout(#[from] LayoutError),
     #[error("export error: {0}")]
     Export(#[from] ExportError),
+    #[error("audio error: {0}")]
+    Audio(#[from] AudioError),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -48,8 +51,10 @@ pub fn render_scene_from_str(scene_input: &str) -> Result<AnimationResult, Pipel
     render_scene(scene)
 }
 
-pub fn render_scene(scene: Scene) -> Result<AnimationResult, PipelineError> {
+pub fn render_scene(mut scene: Scene) -> Result<AnimationResult, PipelineError> {
     scene.validate()?;
+
+    let narration_clips = resolve_narration_clips(&mut scene)?;
 
     let layout = compute_layout(&scene)?;
     let timeline = Timeline::from_scene(&scene, &layout);
@@ -65,13 +70,14 @@ pub fn render_scene(scene: Scene) -> Result<AnimationResult, PipelineError> {
         })
         .collect();
 
-    export_frames(
+    export_frames_with_audio(
         frames,
         width,
         height,
         scene.fps,
         Path::new(&scene.output_path),
-        scene.audio_path.as_deref(),
+        scene.audio.as_ref(),
+        &narration_clips,
     )?;
 
     Ok(AnimationResult {
@@ -82,6 +88,98 @@ pub fn render_scene(scene: Scene) -> Result<AnimationResult, PipelineError> {
         height,
         fps: scene.fps,
     })
+}
+
+fn resolve_step_narration(
+    step: &mut StepDef,
+    tts: Option<&TtsConfig>,
+    clip_idx: &mut usize,
+) -> Result<Option<PathBuf>, PipelineError> {
+    let Some(narration) = &step.narration else {
+        return Ok(None);
+    };
+
+    if let Some(file) = &narration.file {
+        let path = PathBuf::from(file);
+        let audio_ms = probe_audio_duration_ms(&path)?;
+        let base_dur = step.duration_ms.unwrap_or(500) as u32;
+        step.duration_ms = Some(effective_duration_ms(base_dur, Some(audio_ms)) as u64);
+        return Ok(Some(path));
+    }
+
+    if let (Some(text), Some(tts_cfg)) = (&narration.text, tts) {
+        if tts_cfg.provider == TtsProviderKind::Http {
+            let endpoint = tts_cfg
+                .endpoint
+                .as_deref()
+                .unwrap_or("http://localhost:8880/v1/audio/speech");
+            let voice = tts_cfg.voice.as_deref().unwrap_or("af_heart");
+            let mut client = HttpTts::new(endpoint, voice);
+            if let Some(env_var) = &tts_cfg.api_key_env {
+                if let Ok(key) = std::env::var(env_var) {
+                    client = client.with_api_key(key);
+                }
+            }
+            let out_path = std::env::temp_dir().join(format!(
+                "flowchart_narration_{}_{}.mp3",
+                std::process::id(),
+                *clip_idx
+            ));
+            *clip_idx += 1;
+            let audio_ms = client.synthesize(text, &out_path)?;
+            let base_dur = step.duration_ms.unwrap_or(500) as u32;
+            step.duration_ms = Some(effective_duration_ms(base_dur, Some(audio_ms)) as u64);
+            return Ok(Some(out_path));
+        }
+    }
+
+    Ok(None)
+}
+
+fn resolve_narration_clips(scene: &mut Scene) -> Result<Vec<NarrationClip>, PipelineError> {
+    let tts = scene.tts.clone();
+    let mut clips = Vec::new();
+    let mut current_ms: u64 = 0;
+    let mut clip_idx: usize = 0;
+
+    for step in &mut scene.steps {
+        if step.parallel.is_some() {
+            if let Some(path) = resolve_step_narration(step, tts.as_ref(), &mut clip_idx)? {
+                clips.push(NarrationClip {
+                    path,
+                    start_ms: current_ms,
+                });
+            }
+        }
+        if let Some(children) = &mut step.parallel {
+            let mut max_child_dur = 0u64;
+            for child in children.iter_mut() {
+                if let Some(path) = resolve_step_narration(child, tts.as_ref(), &mut clip_idx)? {
+                    clips.push(NarrationClip {
+                        path,
+                        start_ms: current_ms,
+                    });
+                }
+                let dur = child.duration_ms.unwrap_or(500);
+                max_child_dur = max_child_dur.max(dur);
+            }
+            if max_child_dur == 0 {
+                max_child_dur = step.duration_ms.unwrap_or(500);
+            }
+            current_ms += max_child_dur;
+        } else {
+            if let Some(path) = resolve_step_narration(step, tts.as_ref(), &mut clip_idx)? {
+                clips.push(NarrationClip {
+                    path,
+                    start_ms: current_ms,
+                });
+            }
+            let dur = step.duration_ms.unwrap_or(500);
+            current_ms += dur;
+        }
+    }
+
+    Ok(clips)
 }
 
 #[derive(Debug, Clone, Default)]

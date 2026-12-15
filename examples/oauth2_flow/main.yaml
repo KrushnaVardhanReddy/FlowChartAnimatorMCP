@@ -61,6 +61,7 @@ steps:
     label: "GET /login"
     color: "#60A5FA"
     duration: 1000ms
+    narration: { text: "The user initiates an OAuth2 login in the browser, sending a login request to the client." }
 
   - action: caption
     text: "Client redirects to Authorization Server"
@@ -70,6 +71,7 @@ steps:
     label: "client_id + scope"
     color: "#A78BFA"
     duration: 1000ms
+    narration: { text: "The client redirects the browser to the authorization server with its client ID and requested scopes." }
 
   - action: caption
     text: "User approves requested permissions"
@@ -79,6 +81,7 @@ steps:
     label: "Consent UI"
     color: "#FBBF24"
     duration: 1000ms
+    narration: { text: "The user reviews and approves the requested permissions on the consent screen." }
   - action: highlight
     target: consent
     color: "#10B981"
@@ -92,6 +95,7 @@ steps:
     label: "auth_code"
     color: "#34D399"
     duration: 1000ms
+    narration: { text: "The authorization server returns a short-lived authorization code to the client." }
 
   - action: caption
     text: "Client exchanges code for access token"
@@ -101,6 +105,7 @@ steps:
     label: "access_token"
     color: "#F472B6"
     duration: 1000ms
+    narration: { text: "The client exchanges the authorization code for an access token." }
 
   - action: caption
     text: "Client calls Resource API with Bearer token"
@@ -110,6 +115,7 @@ steps:
     label: "Bearer JWT"
     color: "#10B981"
     duration: 1100ms
+    narration: { text: "Finally, the client calls the resource API with the Bearer JWT token." }
   - action: highlight
     target: api
     color: "#10B981"

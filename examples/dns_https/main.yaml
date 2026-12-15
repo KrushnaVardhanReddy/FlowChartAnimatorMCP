@@ -49,6 +49,7 @@ steps:
     label: "example.com?"
     color: "#D97706"
     duration: 1000ms
+    narration: { text: "The browser resolves the domain name example.com via DNS." }
   - action: highlight
     target: dns
     color: "#F59E0B"
@@ -62,6 +63,7 @@ steps:
     label: "SYN + ClientHello"
     color: "#7C3AED"
     duration: 1100ms
+    narration: { text: "Next, it establishes a TCP connection and performs a TLS handshake." }
   - action: highlight
     target: tcp
     color: "#7C3AED"
@@ -75,6 +77,7 @@ steps:
     label: "GET /index.html"
     color: "#059669"
     duration: 1100ms
+    narration: { text: "Finally, it sends an encrypted HTTPS request to the origin server." }
   - action: highlight
     target: server
     color: "#059669"

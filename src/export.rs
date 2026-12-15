@@ -272,9 +272,9 @@ where
     let mut frame_count = 0usize;
 
     {
-        let stdin = child
+        let mut stdin = child
             .stdin
-            .as_mut()
+            .take()
             .ok_or_else(|| ExportError::Io(std::io::Error::other("failed to open ffmpeg stdin")))?;
 
         for frame in frames {
@@ -284,7 +284,21 @@ where
                     actual: frame.len(),
                 });
             }
-            stdin.write_all(&frame)?;
+            if let Err(e) = stdin.write_all(&frame) {
+                drop(stdin);
+                let output = child.wait_with_output()?;
+                if !output.status.success() {
+                    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+                    return Err(ExportError::FfmpegFailed {
+                        status: output.status.code().unwrap_or(-1),
+                        stderr,
+                    });
+                }
+                if e.kind() == ErrorKind::BrokenPipe && frame_count > 0 {
+                    return Ok(());
+                }
+                return Err(ExportError::Io(e));
+            }
             frame_count += 1;
         }
     }

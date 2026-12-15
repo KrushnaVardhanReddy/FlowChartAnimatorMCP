@@ -4,6 +4,11 @@ aspect_ratio: "16:9"
 fps: 30
 output_path: /tmp/math_addition.mp4
 
+tts:
+  provider: http
+  voice: af_heart
+  endpoint: http://localhost:3030/v1/audio/speech
+
 components:
   num_box:
     shape: rect
@@ -129,6 +134,7 @@ steps:
         target: n2
         duration_ms: 1200
     caption: "Let's add 32 + 64 using Break Apart!"
+    narration: { text: "Let's add 32 plus 64 using the break apart method." }
 
   - parallel:
       - action: send_packet
@@ -148,6 +154,7 @@ steps:
         to: o2
         duration_ms: 1200
     caption: "Break 32 into 30 + 2, and 64 into 60 + 4"
+    narration: { text: "First, break 32 into 30 and 2, and break 64 into 60 and 4." }
 
   - parallel:
       - action: send_packet
@@ -159,6 +166,7 @@ steps:
         to: add_tens
         duration_ms: 1200
     caption: "Add the tens: 30 + 60 = 90"
+    narration: { text: "Next, add the tens: 30 plus 60 equals 90." }
 
   - parallel:
       - action: send_packet
@@ -170,6 +178,7 @@ steps:
         to: add_ones
         duration_ms: 1200
     caption: "Add the ones: 2 + 4 = 6"
+    narration: { text: "Then, add the ones: 2 plus 4 equals 6." }
 
   - parallel:
       - action: send_packet
@@ -181,6 +190,7 @@ steps:
         to: total
         duration_ms: 1400
     caption: "Combine them: 90 + 6 = 96!"
+    narration: { text: "Finally, combine them: 90 plus 6 equals 96." }
 
   - action: wait
     duration_ms: 1200
