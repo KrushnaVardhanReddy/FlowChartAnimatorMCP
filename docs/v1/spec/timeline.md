@@ -5,6 +5,7 @@
 * `send_packet` — Animates a glowing dot/badge along an edge from `from` to `to`.
 * `zoom_to` — Smoothly pans and zooms the camera to frame `target` objects.
 * `caption` — Displays a narration bar at the bottom of the frame for the step's duration.
+* `wait` — Pauses the animation for `duration_ms` (e.g., giving viewers time to read a caption).
 
 ## Sequential & Parallel Execution
 * Steps in `steps:` execute **sequentially** by default.

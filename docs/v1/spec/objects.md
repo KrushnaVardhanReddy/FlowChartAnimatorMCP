@@ -6,6 +6,7 @@
 * `user` — Circle/person icon with label.
 * `cloud` — Cloud silhouette with label.
 * `group` — Labeled container box grouping child objects (mapped to Graphviz `cluster_<id>`).
+* `edge` — Directed arrow connecting two objects, with optional `label`, `color`, and `style` (`solid` | `dashed` | `dotted`).
 
 ## Extending Objects (Two Ways)
 
@@ -29,7 +30,15 @@ objects:
     label: "Redis Cache"
 ```
 
-### 2. Rust Trait (`DrawableObject`)
+### 2. Shareable Packs (Zero-Code)
+Anyone can publish a folder with `objects.yaml` + `icons/*.svg` (e.g., `aws-pack/` or `k8s-pack/`), and others can use it immediately via:
+```yaml
+imports:
+  - ./aws-pack/objects.yaml
+```
+Or drop it into `~/.config/flowchart-mcp/` to make it available globally across all prompts.
+
+### 3. Rust Trait (`DrawableObject`)
 Developers can add new built-in primitives by implementing:
 ```rust
 pub trait DrawableObject {
