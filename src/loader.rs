@@ -168,6 +168,7 @@ pub fn load_scene_from_file(path: &Path) -> Result<Scene, SchemaError> {
                     use_template: None,
                     with: None,
                     transition: Some(tr.clone()),
+                    narration: None,
                 });
             }
         }

@@ -96,6 +96,8 @@ mod tests {
             fps: 60,
             output_path: "/tmp/out.mp4".to_string(),
             audio_path: None,
+            audio: None,
+            tts: None,
             components: Default::default(),
             templates: Default::default(),
             groups: vec![],

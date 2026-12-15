@@ -51,6 +51,45 @@ fn default_fps() -> u32 {
     60
 }
 
+fn default_audio_volume() -> f32 {
+    0.15
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AudioConfig {
+    pub path: String,
+    #[serde(default = "default_audio_volume")]
+    pub volume: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TtsProviderKind {
+    #[default]
+    Local,
+    Http,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TtsConfig {
+    #[serde(default)]
+    pub provider: TtsProviderKind,
+    #[serde(default)]
+    pub voice: Option<String>,
+    #[serde(default)]
+    pub endpoint: Option<String>,
+    #[serde(default)]
+    pub api_key_env: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct NarrationDef {
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub file: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Scene {
     #[serde(default)]
@@ -69,6 +108,10 @@ pub struct Scene {
     pub output_path: String,
     #[serde(default)]
     pub audio_path: Option<String>,
+    #[serde(default)]
+    pub audio: Option<AudioConfig>,
+    #[serde(default)]
+    pub tts: Option<TtsConfig>,
     #[serde(default)]
     pub components: HashMap<String, serde_json::Value>,
     #[serde(default)]
@@ -154,6 +197,8 @@ pub struct SceneEntry {
     pub file: String,
     #[serde(default)]
     pub transition: Option<TransitionDef>,
+    #[serde(default)]
+    pub narration: Option<NarrationDef>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -170,6 +215,8 @@ pub struct StepDef {
     pub with: Option<HashMap<String, serde_json::Value>>,
     #[serde(default)]
     pub transition: Option<TransitionDef>,
+    #[serde(default)]
+    pub narration: Option<NarrationDef>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -269,6 +316,15 @@ impl Scene {
 
         if self.fps == 0 {
             return Err(SchemaError::Validation("fps must be > 0".to_string()));
+        }
+
+        if let Some(audio) = &self.audio {
+            if !(0.0..=1.0).contains(&audio.volume) {
+                return Err(SchemaError::Validation(format!(
+                    "audio.volume must be between 0.0 and 1.0, got {}",
+                    audio.volume
+                )));
+            }
         }
 
         let group_ids: HashSet<&str> = self.groups.iter().map(|g| g.id.as_str()).collect();
@@ -565,5 +621,79 @@ steps:
         );
         assert!(Color::parse("not-a-color").is_err());
         assert!(Color::parse("#12345").is_err());
+    }
+
+    #[test]
+    fn parse_audio_tts_and_narration_fields() {
+        let yaml = r#"
+output_path: /tmp/out.mp4
+audio:
+  path: /tmp/bg.mp3
+tts:
+  provider: http
+  voice: af_heart
+  endpoint: http://localhost:8880/v1/audio/speech
+  api_key_env: OPENAI_API_KEY
+objects:
+  - id: a
+    type: card
+    label: "A"
+steps:
+  - action: appear
+    target: a
+    duration_ms: 500
+    narration:
+      text: "Hello world"
+  - action: highlight
+    target: a
+    duration_ms: 500
+    narration:
+      file: /tmp/step2.mp3
+"#;
+        let scene = Scene::from_yaml(yaml).unwrap();
+        scene.validate().unwrap();
+
+        let audio = scene.audio.as_ref().unwrap();
+        assert_eq!(audio.path, "/tmp/bg.mp3");
+        assert!((audio.volume - 0.15).abs() < f32::EPSILON);
+
+        let tts = scene.tts.as_ref().unwrap();
+        assert_eq!(tts.provider, TtsProviderKind::Http);
+        assert_eq!(tts.voice.as_deref(), Some("af_heart"));
+        assert_eq!(
+            tts.endpoint.as_deref(),
+            Some("http://localhost:8880/v1/audio/speech")
+        );
+        assert_eq!(tts.api_key_env.as_deref(), Some("OPENAI_API_KEY"));
+
+        assert_eq!(
+            scene.steps[0].narration.as_ref().and_then(|n| n.text.as_deref()),
+            Some("Hello world")
+        );
+        assert_eq!(
+            scene.steps[1].narration.as_ref().and_then(|n| n.file.as_deref()),
+            Some("/tmp/step2.mp3")
+        );
+    }
+
+    #[test]
+    fn reject_invalid_audio_volume() {
+        let low_yaml = r#"
+output_path: /tmp/out.mp4
+audio:
+  path: /tmp/bg.mp3
+  volume: -0.1
+"#;
+        let low_scene = Scene::from_yaml(low_yaml).unwrap();
+        assert!(low_scene.validate().is_err());
+
+        let high_yaml = r#"
+output_path: /tmp/out.mp4
+audio:
+  path: /tmp/bg.mp3
+  volume: 1.5
+"#;
+        let high_scene = Scene::from_yaml(high_yaml).unwrap();
+        assert!(high_scene.validate().is_err());
     }
 }

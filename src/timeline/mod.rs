@@ -219,6 +219,15 @@ impl Timeline {
     }
 }
 
+/// Computes the effective step duration in milliseconds, stretching to fit
+/// narration audio plus a 200ms buffer when `audio_ms` is present.
+pub fn effective_duration_ms(step_duration_ms: u32, audio_ms: Option<u32>) -> u32 {
+    match audio_ms {
+        Some(audio) => step_duration_ms.max(audio.saturating_add(200)),
+        None => step_duration_ms,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -262,6 +271,8 @@ mod tests {
             fps: 10,
             output_path: "/tmp/out.mp4".to_string(),
             audio_path: None,
+            audio: None,
+            tts: None,
             components: HashMap::new(),
             templates: HashMap::new(),
             groups: vec![],
@@ -283,6 +294,7 @@ mod tests {
             use_template: None,
             with: None,
             transition: None,
+            narration: None,
         }
     }
 
@@ -321,6 +333,7 @@ mod tests {
             use_template: None,
             with: None,
             transition: None,
+            narration: None,
         };
 
         let timeline = Timeline::from_scene(&sample_scene(vec![parallel_step]), &sample_layout());
@@ -368,5 +381,12 @@ mod tests {
         let f5 = timeline.frame_at(5);
         assert!((f5.camera.x - 250.0).abs() < 1e-4);
         assert!((f5.camera.zoom - 1.25).abs() < 1e-4);
+    }
+
+    #[test]
+    fn effective_duration_ms_stretches_for_audio() {
+        assert_eq!(effective_duration_ms(1000, Some(2400)), 2600);
+        assert_eq!(effective_duration_ms(1000, Some(500)), 1000);
+        assert_eq!(effective_duration_ms(1000, None), 1000);
     }
 }

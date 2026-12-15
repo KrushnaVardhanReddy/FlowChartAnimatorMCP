@@ -6,4 +6,5 @@ pub mod theme;
 pub mod objects;
 pub mod render;
 pub mod export;
+pub mod audio;
 pub mod mcp;
