@@ -57,8 +57,8 @@ pub fn run_grid_layout(scene: &Scene) -> LayoutGraph {
     let mut node_map: HashMap<String, NodeLayout> = HashMap::with_capacity(scene.objects.len());
 
     for (obj, &(r, c, w, h)) in scene.objects.iter().zip(placements.iter()) {
-        let x = col_x[c] + (col_widths[c] - w) / 2.0;
-        let y = row_y[r] + (row_heights[r] - h) / 2.0;
+        let x = col_x[c] + col_widths[c] / 2.0;
+        let y = row_y[r] + row_heights[r] / 2.0;
         let node = NodeLayout {
             id: obj.id.clone(),
             x,
@@ -83,15 +83,21 @@ pub fn run_grid_layout(scene: &Scene) -> LayoutGraph {
             continue;
         }
 
-        let min_x = members.iter().map(|n| n.x).fold(f64::INFINITY, f64::min);
-        let min_y = members.iter().map(|n| n.y).fold(f64::INFINITY, f64::min);
+        let min_x = members
+            .iter()
+            .map(|n| n.x - n.width / 2.0)
+            .fold(f64::INFINITY, f64::min);
+        let min_y = members
+            .iter()
+            .map(|n| n.y - n.height / 2.0)
+            .fold(f64::INFINITY, f64::min);
         let max_x = members
             .iter()
-            .map(|n| n.x + n.width)
+            .map(|n| n.x + n.width / 2.0)
             .fold(f64::NEG_INFINITY, f64::max);
         let max_y = members
             .iter()
-            .map(|n| n.y + n.height)
+            .map(|n| n.y + n.height / 2.0)
             .fold(f64::NEG_INFINITY, f64::max);
 
         groups.push(GroupLayout {
@@ -119,13 +125,13 @@ pub fn run_grid_layout(scene: &Scene) -> LayoutGraph {
 
     let total_width = nodes
         .iter()
-        .map(|n| n.x + n.width)
+        .map(|n| n.x + n.width / 2.0)
         .chain(groups.iter().map(|g| g.x + g.width))
         .fold(0.0_f64, f64::max)
         + OUTER_PADDING;
     let total_height = nodes
         .iter()
-        .map(|n| n.y + n.height)
+        .map(|n| n.y + n.height / 2.0)
         .chain(groups.iter().map(|g| g.y + g.height))
         .fold(0.0_f64, f64::max)
         + OUTER_PADDING;
@@ -140,10 +146,10 @@ pub fn run_grid_layout(scene: &Scene) -> LayoutGraph {
 }
 
 fn rect_border_point(from: &NodeLayout, towards: &NodeLayout) -> Point {
-    let cx = from.x + from.width / 2.0;
-    let cy = from.y + from.height / 2.0;
-    let tx = towards.x + towards.width / 2.0;
-    let ty = towards.y + towards.height / 2.0;
+    let cx = from.x;
+    let cy = from.y;
+    let tx = towards.x;
+    let ty = towards.y;
 
     let dx = tx - cx;
     let dy = ty - cy;
@@ -255,14 +261,45 @@ mod tests {
         let a = graph.nodes.iter().find(|n| n.id == "a").unwrap();
         let b = graph.nodes.iter().find(|n| n.id == "b").unwrap();
 
-        assert!(g.x < a.x && g.y < a.y);
-        assert!(g.x + g.width > b.x + b.width);
-        assert!(g.y + g.height > b.y + b.height);
+        assert!(g.x < a.x - a.width / 2.0 && g.y < a.y - a.height / 2.0);
+        assert!(g.x + g.width > b.x + b.width / 2.0);
+        assert!(g.y + g.height > b.y + b.height / 2.0);
+        assert_eq!((a.x - a.width / 2.0) - g.x, (g.x + g.width) - (b.x + b.width / 2.0));
 
         assert_eq!(graph.edges.len(), 1);
         let e = &graph.edges[0];
         assert_eq!(e.from, "a");
         assert_eq!(e.to, "b");
         assert!(e.points.len() >= 2);
+        assert_eq!(e.points[0].x, a.x + a.width / 2.0);
+        assert_eq!(e.points[1].x, b.x - b.width / 2.0);
+        assert_eq!(e.points[0].y, a.y);
+        assert_eq!(e.points[1].y, b.y);
+    }
+
+    #[test]
+    fn grid_layout_vertical_edge_connects_dead_center() {
+        let mut scene = base_scene();
+        scene.objects = vec![
+            obj("top", Some(0), Some(0), None),
+            obj("bottom", Some(1), Some(0), None),
+        ];
+        scene.edges = vec![EdgeDef {
+            id: None,
+            from: "top".to_string(),
+            to: "bottom".to_string(),
+            label: None,
+            color: None,
+        }];
+
+        let graph = run_grid_layout(&scene);
+        let top = graph.nodes.iter().find(|n| n.id == "top").unwrap();
+        let bottom = graph.nodes.iter().find(|n| n.id == "bottom").unwrap();
+        let e = &graph.edges[0];
+
+        assert_eq!(e.points[0].x, top.x);
+        assert_eq!(e.points[1].x, bottom.x);
+        assert_eq!(e.points[0].y, top.y + top.height / 2.0);
+        assert_eq!(e.points[1].y, bottom.y - bottom.height / 2.0);
     }
 }
