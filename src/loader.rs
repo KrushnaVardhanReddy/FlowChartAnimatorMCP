@@ -169,6 +169,10 @@ pub fn load_scene_from_file(path: &Path) -> Result<Scene, SchemaError> {
                     with: None,
                     transition: Some(tr.clone()),
                     narration: None,
+                    text: None,
+                    prompt: None,
+                    append: None,
+                    cursor: None,
                 });
             }
         }

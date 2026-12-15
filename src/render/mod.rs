@@ -280,7 +280,41 @@ pub fn render_frame(scene: &Scene, layout: &LayoutGraph, frame: &FrameState) -> 
             };
             drawable.draw(&mut pixmap, rect, &anim_state, &theme);
 
-            if let Some(label) = obj_def.label.as_deref() {
+            if obj_def.kind == "terminal" {
+                let term_state = frame.terminal_texts.get(&obj_def.id);
+                let display_text = if let Some(ts) = term_state {
+                    if ts.show_cursor {
+                        format!("{}|", ts.text)
+                    } else {
+                        ts.text.clone()
+                    }
+                } else {
+                    obj_def.label.clone().unwrap_or_default()
+                };
+                if !display_text.is_empty() {
+                    let text_color = theme.resolve_color(
+                        obj_def.text_color.as_deref(),
+                        tiny_skia::Color::from_rgba8(205, 214, 244, 255),
+                    );
+                    let font_size = obj_def.font_size.unwrap_or(16.0);
+                    let titlebar_h = 26.0_f32.min(rect.height() * 0.25);
+                    if let Some(label_rect) = Rect::from_xywh(
+                        rect.left() + 14.0,
+                        rect.top() + titlebar_h + 8.0,
+                        (rect.width() - 28.0).max(1.0),
+                        (rect.height() - titlebar_h - 16.0).max(1.0),
+                    ) {
+                        text_renderer.draw_monospace_text(
+                            &mut pixmap,
+                            &display_text,
+                            label_rect,
+                            font_size * zoom.clamp(0.7, 1.5),
+                            text_color,
+                            Align::Left,
+                        );
+                    }
+                }
+            } else if let Some(label) = obj_def.label.as_deref() {
                 let text_color =
                     theme.resolve_color(obj_def.text_color.as_deref(), theme.text_primary);
                 let left_pad = if obj_def.icon.is_some() { 36.0 } else { 8.0 };
@@ -509,6 +543,7 @@ mod tests {
                 progress: 0.5,
             }],
             caption: Some("Routing request to API".to_string()),
+            terminal_texts: std::collections::HashMap::new(),
         };
 
         let pixmap = render_frame(&scene, &layout, &frame);

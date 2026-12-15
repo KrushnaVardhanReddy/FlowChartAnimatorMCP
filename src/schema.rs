@@ -218,6 +218,14 @@ pub struct SceneEntry {
     pub transition: Option<TransitionDef>,
     #[serde(default)]
     pub narration: Option<NarrationDef>,
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub prompt: Option<String>,
+    #[serde(default)]
+    pub append: Option<bool>,
+    #[serde(default)]
+    pub cursor: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -236,6 +244,14 @@ pub struct StepDef {
     pub transition: Option<TransitionDef>,
     #[serde(default)]
     pub narration: Option<NarrationDef>,
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub prompt: Option<String>,
+    #[serde(default)]
+    pub append: Option<bool>,
+    #[serde(default)]
+    pub cursor: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -747,5 +763,34 @@ objects:
         assert_eq!(scene.objects[1].text_align, Some(TextAlign::Center));
         assert_eq!(scene.objects[2].text_align, Some(TextAlign::Center));
         assert_eq!(scene.objects[3].text_align, Some(TextAlign::End));
+    }
+
+    #[test]
+    fn parse_terminal_object_and_type_text_step() {
+        let yaml = r##"
+title: "Terminal Demo"
+output_path: /tmp/term.mp4
+objects:
+  - id: term
+    type: terminal
+    width: 480
+    height: 240
+steps:
+  - action: type_text
+    target: term
+    prompt: "$ "
+    text: "echo hi"
+    append: false
+    cursor: true
+    duration_ms: 1000
+"##;
+        let scene = Scene::from_yaml(yaml).unwrap();
+        scene.validate().unwrap();
+        assert_eq!(scene.objects[0].kind, "terminal");
+        assert_eq!(scene.steps[0].action.as_deref(), Some("type_text"));
+        assert_eq!(scene.steps[0].prompt.as_deref(), Some("$ "));
+        assert_eq!(scene.steps[0].text.as_deref(), Some("echo hi"));
+        assert_eq!(scene.steps[0].append, Some(false));
+        assert_eq!(scene.steps[0].cursor, Some(true));
     }
 }

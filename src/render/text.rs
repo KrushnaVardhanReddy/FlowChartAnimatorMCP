@@ -34,6 +34,31 @@ impl TextRenderer {
         color: Color,
         align: Align,
     ) {
+        self.draw_text_with_family(pixmap, text, rect, font_size, color, align, Family::SansSerif);
+    }
+
+    pub fn draw_monospace_text(
+        &mut self,
+        pixmap: &mut Pixmap,
+        text: &str,
+        rect: Rect,
+        font_size: f32,
+        color: Color,
+        align: Align,
+    ) {
+        self.draw_text_with_family(pixmap, text, rect, font_size, color, align, Family::Monospace);
+    }
+
+    fn draw_text_with_family(
+        &mut self,
+        pixmap: &mut Pixmap,
+        text: &str,
+        rect: Rect,
+        font_size: f32,
+        color: Color,
+        align: Align,
+        family: Family<'_>,
+    ) {
         if text.trim().is_empty() || rect.width() <= 0.0 || rect.height() <= 0.0 {
             return;
         }
@@ -43,7 +68,7 @@ impl TextRenderer {
         buffer.set_size(&mut self.font_system, Some(rect.width()), Some(rect.height()));
         buffer.set_wrap(&mut self.font_system, Wrap::WordOrGlyph);
 
-        let attrs = Attrs::new().family(Family::SansSerif);
+        let attrs = Attrs::new().family(family);
         buffer.set_text(&mut self.font_system, text, attrs, Shaping::Advanced);
         for line in &mut buffer.lines {
             line.set_align(Some(align));

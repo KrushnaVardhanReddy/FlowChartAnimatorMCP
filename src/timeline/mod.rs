@@ -1,7 +1,7 @@
 pub mod camera;
 pub mod easing;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crate::layout::parser::LayoutGraph;
 use crate::schema::{Scene, StepDef};
@@ -16,11 +16,18 @@ pub struct ActivePacket {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct TerminalTextState {
+    pub text: String,
+    pub show_cursor: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct FrameState {
     pub camera: Camera,
     pub highlighted_ids: HashSet<String>,
     pub active_packets: Vec<ActivePacket>,
     pub caption: Option<String>,
+    pub terminal_texts: HashMap<String, TerminalTextState>,
 }
 
 #[derive(Debug, Clone)]
@@ -28,6 +35,13 @@ enum TimelineAction {
     Highlight { target: String },
     SendPacket { from: String, to: String },
     ZoomTo { from_cam: Camera, to_cam: Camera },
+    TypeText {
+        target: String,
+        text: String,
+        prompt: String,
+        append: bool,
+        cursor: bool,
+    },
     Caption,
     Wait,
 }
@@ -130,6 +144,13 @@ impl Timeline {
                 TimelineAction::ZoomTo { from_cam, to_cam }
             }
             "caption" => TimelineAction::Caption,
+            "type_text" => TimelineAction::TypeText {
+                target: step.target.clone().unwrap_or_default(),
+                text: step.text.clone().unwrap_or_default(),
+                prompt: step.prompt.clone().unwrap_or_default(),
+                append: step.append.unwrap_or(false),
+                cursor: step.cursor.unwrap_or(true),
+            },
             _ => TimelineAction::Wait,
         };
 
@@ -169,14 +190,42 @@ impl Timeline {
         let mut highlighted_ids = HashSet::new();
         let mut active_packets = Vec::new();
         let mut caption = None;
+        let mut terminal_texts: HashMap<String, TerminalTextState> = HashMap::new();
 
         for ev in &self.events {
             let start = ev.start_ms as f64;
             let end = ev.end_ms as f64;
 
             if time_ms >= end {
-                if let TimelineAction::ZoomTo { to_cam, .. } = ev.action {
-                    camera = to_cam;
+                match &ev.action {
+                    TimelineAction::ZoomTo { to_cam, .. } => {
+                        camera = *to_cam;
+                    }
+                    TimelineAction::TypeText {
+                        target,
+                        text,
+                        prompt,
+                        append,
+                        ..
+                    } => {
+                        if !target.is_empty() {
+                            let entry = terminal_texts.entry(target.clone()).or_insert_with(|| {
+                                TerminalTextState {
+                                    text: String::new(),
+                                    show_cursor: false,
+                                }
+                            });
+                            if *append && !entry.text.is_empty() {
+                                entry.text.push('\n');
+                            } else if !*append {
+                                entry.text.clear();
+                            }
+                            entry.text.push_str(prompt);
+                            entry.text.push_str(text);
+                            entry.show_cursor = false;
+                        }
+                    }
+                    _ => {}
                 }
                 continue;
             }
@@ -205,6 +254,33 @@ impl Timeline {
                     TimelineAction::ZoomTo { from_cam, to_cam } => {
                         camera = Camera::interpolate(from_cam, to_cam, raw_t);
                     }
+                    TimelineAction::TypeText {
+                        target,
+                        text,
+                        prompt,
+                        append,
+                        cursor,
+                    } => {
+                        if !target.is_empty() {
+                            let total_chars = text.chars().count();
+                            let reveal = ((total_chars as f32) * raw_t).floor() as usize;
+                            let partial: String = text.chars().take(reveal.min(total_chars)).collect();
+                            let entry = terminal_texts.entry(target.clone()).or_insert_with(|| {
+                                TerminalTextState {
+                                    text: String::new(),
+                                    show_cursor: false,
+                                }
+                            });
+                            if *append && !entry.text.is_empty() {
+                                entry.text.push('\n');
+                            } else if !*append {
+                                entry.text.clear();
+                            }
+                            entry.text.push_str(prompt);
+                            entry.text.push_str(&partial);
+                            entry.show_cursor = *cursor;
+                        }
+                    }
                     TimelineAction::Caption | TimelineAction::Wait => {}
                 }
             }
@@ -215,6 +291,7 @@ impl Timeline {
             highlighted_ids,
             active_packets,
             caption,
+            terminal_texts,
         }
     }
 }
@@ -295,6 +372,10 @@ mod tests {
             with: None,
             transition: None,
             narration: None,
+            text: None,
+            prompt: None,
+            append: None,
+            cursor: None,
         }
     }
 
@@ -334,6 +415,10 @@ mod tests {
             with: None,
             transition: None,
             narration: None,
+            text: None,
+            prompt: None,
+            append: None,
+            cursor: None,
         };
 
         let timeline = Timeline::from_scene(&sample_scene(vec![parallel_step]), &sample_layout());
@@ -388,5 +473,48 @@ mod tests {
         assert_eq!(effective_duration_ms(1000, Some(2400)), 2600);
         assert_eq!(effective_duration_ms(1000, Some(500)), 1000);
         assert_eq!(effective_duration_ms(1000, None), 1000);
+    }
+
+    #[test]
+    fn type_text_reveals_characters_and_appends_across_steps() {
+        let scene = Scene::from_yaml(
+            r#"
+title: "Type Text"
+fps: 10
+output_path: /tmp/type.mp4
+objects:
+  - id: term
+    type: terminal
+steps:
+  - action: type_text
+    target: term
+    prompt: "$ "
+    text: "ls -la"
+    duration_ms: 1000
+  - action: type_text
+    target: term
+    text: "ok"
+    append: true
+    duration_ms: 500
+"#,
+        )
+        .unwrap();
+
+        let timeline = Timeline::from_scene(&scene, &sample_layout());
+        assert_eq!(timeline.total_duration_ms, 1500);
+
+        let f0 = timeline.frame_at(0);
+        let t0 = f0.terminal_texts.get("term").expect("term state at f0");
+        assert_eq!(t0.text, "$ ");
+        assert!(t0.show_cursor);
+
+        let f5 = timeline.frame_at(5);
+        let t5 = f5.terminal_texts.get("term").expect("term state at f5");
+        assert_eq!(t5.text, "$ ls ");
+        assert!(t5.show_cursor);
+
+        let f15 = timeline.frame_at(15);
+        let t15 = f15.terminal_texts.get("term").expect("term state at f15");
+        assert_eq!(t15.text, "$ ls -la\nok");
     }
 }

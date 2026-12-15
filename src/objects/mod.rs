@@ -57,6 +57,12 @@ pub struct Custom {
     pub icon_color: Option<String>,
 }
 
+#[derive(Debug, Clone)]
+pub struct Terminal {
+    pub fill: Option<String>,
+    pub stroke: Option<String>,
+}
+
 pub fn create_object(def: &ObjectDef) -> Box<dyn DrawableObject> {
     match def.kind.as_str() {
         "database" => Box::new(Database {
@@ -78,6 +84,10 @@ pub fn create_object(def: &ObjectDef) -> Box<dyn DrawableObject> {
             icon: def.icon.clone(),
             icon_size: def.icon_size,
             icon_color: def.icon_color.clone(),
+        }),
+        "terminal" => Box::new(Terminal {
+            fill: def.fill.clone(),
+            stroke: def.stroke.clone(),
         }),
         _ => Box::new(Card {
             fill: def.fill.clone(),
@@ -354,6 +364,66 @@ impl DrawableObject for User {
     }
 }
 
+impl DrawableObject for Terminal {
+    fn draw(&self, pixmap: &mut Pixmap, rect: Rect, state: &ObjectAnimState, theme: &Theme) {
+        let bg_color = theme.resolve_color(
+            self.fill.as_deref(),
+            Color::from_rgba8(24, 24, 37, 255),
+        );
+        let stroke_color = theme.resolve_color(
+            self.stroke.as_deref(),
+            Color::from_rgba8(69, 71, 90, 255),
+        );
+
+        if let Some(path) = rounded_rect_path(rect, 10.0) {
+            let mut paint = Paint::default();
+            paint.set_color(with_opacity(bg_color, state.opacity));
+            paint.anti_alias = true;
+            pixmap.fill_path(&path, &paint, FillRule::Winding, Transform::identity(), None);
+
+            let mut stroke_paint = Paint::default();
+            stroke_paint.set_color(with_opacity(
+                if state.highlighted { theme.accent } else { stroke_color },
+                state.opacity,
+            ));
+            stroke_paint.anti_alias = true;
+            let stroke = Stroke {
+                width: if state.highlighted { 2.5 } else { 1.5 },
+                ..Default::default()
+            };
+            pixmap.stroke_path(&path, &stroke_paint, &stroke, Transform::identity(), None);
+        }
+
+        // Titlebar strip
+        let titlebar_h = 26.0_f32.min(rect.height() * 0.25);
+        if let Some(bar_rect) = Rect::from_xywh(rect.left(), rect.top(), rect.width(), titlebar_h) {
+            if let Some(bar_path) = rounded_rect_path(bar_rect, 10.0) {
+                let mut bar_paint = Paint::default();
+                bar_paint.set_color(with_opacity(Color::from_rgba8(30, 30, 46, 255), state.opacity));
+                bar_paint.anti_alias = true;
+                pixmap.fill_path(&bar_path, &bar_paint, FillRule::Winding, Transform::identity(), None);
+            }
+        }
+
+        // 3 macOS-style dots
+        let dot_y = rect.top() + titlebar_h * 0.5;
+        let dot_r = 4.5_f32;
+        let dots = [
+            (rect.left() + 14.0, Color::from_rgba8(255, 95, 86, 255)),
+            (rect.left() + 30.0, Color::from_rgba8(255, 189, 46, 255)),
+            (rect.left() + 46.0, Color::from_rgba8(39, 201, 63, 255)),
+        ];
+        for (dx, color) in dots {
+            if let Some(circle) = PathBuilder::from_circle(dx, dot_y, dot_r) {
+                let mut paint = Paint::default();
+                paint.set_color(with_opacity(color, state.opacity));
+                paint.anti_alias = true;
+                pixmap.fill_path(&circle, &paint, FillRule::Winding, Transform::identity(), None);
+            }
+        }
+    }
+}
+
 impl DrawableObject for Cloud {
     fn draw(&self, pixmap: &mut Pixmap, rect: Rect, state: &ObjectAnimState, theme: &Theme) {
         let x = rect.left();
@@ -474,5 +544,19 @@ mod tests {
         let mut pixmap = Pixmap::new(180, 100).unwrap();
         obj.draw(&mut pixmap, rect, &state, &theme);
         assert!(count_non_zero_pixels(&pixmap) > 100);
+    }
+
+    #[test]
+    fn terminal_object_draws_non_empty_pixels() {
+        let theme = Theme::from_schema(&crate::schema::Theme::WhimsicalDark);
+        let state = ObjectAnimState::default();
+        let rect = Rect::from_xywh(10.0, 10.0, 320.0, 180.0).unwrap();
+        let obj = Terminal {
+            fill: None,
+            stroke: None,
+        };
+        let mut pixmap = Pixmap::new(340, 200).unwrap();
+        obj.draw(&mut pixmap, rect, &state, &theme);
+        assert!(count_non_zero_pixels(&pixmap) > 1000);
     }
 }

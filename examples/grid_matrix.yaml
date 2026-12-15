@@ -1,0 +1,127 @@
+version: "1.0"
+title: "Grid Layout Matrix (0-indexed: row, col)"
+theme: whimsical-dark
+layout: grid
+width: 1280
+height: 720
+fps: 30
+step_duration: "600ms"
+output_path: /home/krushna/Project/FlowChartAnimatorMCP/docs/assets/grid_matrix.gif
+camera:
+  auto_fit: true
+  padding: 60
+
+objects:
+  - id: r0c0
+    type: card
+    label: "(0, 0)"
+    row: 0
+    col: 0
+  - id: r0c1
+    type: card
+    label: "(0, 1)"
+    row: 0
+    col: 1
+  - id: r0c2
+    type: card
+    label: "(0, 2)"
+    row: 0
+    col: 2
+
+  - id: r1c0
+    type: card
+    label: "(1, 0)"
+    row: 1
+    col: 0
+  - id: r1c1
+    type: card
+    label: "(1, 1)"
+    row: 1
+    col: 1
+  - id: r1c2
+    type: card
+    label: "(1, 2)"
+    row: 1
+    col: 2
+
+  - id: r2c0
+    type: card
+    label: "(2, 0)"
+    row: 2
+    col: 0
+  - id: r2c1
+    type: card
+    label: "(2, 1)"
+    row: 2
+    col: 1
+  - id: r2c2
+    type: card
+    label: "(2, 2)"
+    row: 2
+    col: 2
+
+connections:
+  - id: e_00_01
+    from: r0c0
+    to: r0c1
+  - id: e_01_02
+    from: r0c1
+    to: r0c2
+  - id: e_00_10
+    from: r0c0
+    to: r1c0
+  - id: e_10_11
+    from: r1c0
+    to: r1c1
+  - id: e_11_12
+    from: r1c1
+    to: r1c2
+  - id: e_10_20
+    from: r1c0
+    to: r2c0
+  - id: e_20_21
+    from: r2c0
+    to: r2c1
+  - id: e_21_22
+    from: r2c1
+    to: r2c2
+
+steps:
+  - action: caption
+    text: "Grid Layout: 0-indexed (row, col) — auto-sizes to any rows & columns"
+  - parallel:
+      - action: highlight
+        target: r0c0
+        color: primary
+      - action: highlight
+        target: r0c1
+        color: primary
+      - action: highlight
+        target: r0c2
+        color: primary
+  - action: caption
+    text: "Row 1: (1, 0), (1, 1), (1, 2)"
+  - parallel:
+      - action: highlight
+        target: r1c0
+        color: accent
+      - action: highlight
+        target: r1c1
+        color: accent
+      - action: highlight
+        target: r1c2
+        color: accent
+  - action: caption
+    text: "Row 2: (2, 0), (2, 1), (2, 2)"
+  - parallel:
+      - action: highlight
+        target: r2c0
+        color: success
+      - action: highlight
+        target: r2c1
+        color: success
+      - action: highlight
+        target: r2c2
+        color: success
+  - action: wait
+    duration: "800ms"

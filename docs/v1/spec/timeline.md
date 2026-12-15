@@ -6,6 +6,7 @@
 * `zoom_to` — Smoothly pans and zooms the camera to frame `target` objects.
 * `caption` — Displays a narration bar at the bottom of the frame for the step's duration.
 * `wait` — Pauses the animation for `duration_ms` (e.g., giving viewers time to read a caption).
+* `type_text` — Progressively types `text` into a target `terminal` object over `duration_ms`, with optional `prompt`, `append`, and `cursor` options.
 
 ## Sequential & Parallel Execution
 * Steps in `steps:` execute **sequentially** by default.
