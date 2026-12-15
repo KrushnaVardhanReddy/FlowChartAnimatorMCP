@@ -293,7 +293,7 @@ pub fn render_frame(scene: &Scene, layout: &LayoutGraph, frame: &FrameState) -> 
                         &mut pixmap,
                         label,
                         label_rect,
-                        16.0 * zoom.clamp(0.7, 1.5),
+                        22.0 * zoom.clamp(0.7, 1.5),
                         text_color,
                         Align::Center,
                     );
