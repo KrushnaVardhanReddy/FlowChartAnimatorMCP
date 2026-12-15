@@ -166,6 +166,14 @@ fn resolve_narration_clips(scene: &mut Scene) -> Result<Vec<NarrationClip>, Pipe
             if max_child_dur == 0 {
                 max_child_dur = step.duration_ms.unwrap_or(500);
             }
+            if let Some(parent_dur) = step.duration_ms {
+                if parent_dur > max_child_dur {
+                    max_child_dur = parent_dur;
+                    if let Some(first_child) = children.first_mut() {
+                        first_child.duration_ms = Some(parent_dur);
+                    }
+                }
+            }
             current_ms += max_child_dur;
         } else {
             if let Some(path) = resolve_step_narration(step, tts.as_ref(), &mut clip_idx)? {
