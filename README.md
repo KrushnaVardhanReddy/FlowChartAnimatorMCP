@@ -1,57 +1,63 @@
 # FlowChartAnimatorMCP
 
-A lightweight, deterministic **Model Context Protocol (MCP)** server written in **Go** (or Rust) that compiles to a single static binary and converts structured node-and-edge lists into step-by-step animated GIFs.
+A lightweight, deterministic **Model Context Protocol (MCP)** server written in **Rust** that compiles to a fast native binary and converts structured object-and-step definitions (JSON/YAML) into smooth, Whimsical-style animated **MP4 videos and GIFs**.
 
-Instead of relying on unpredictable AI video generation models that hallucinate text or distort shapes, this tool gives an LLM a simple, rigid drawing engine. The LLM translates plain-text explanations into a structured JSON schema (`nodes`, `edges`, and `steps`), and the MCP server deterministically renders pixel-accurate flowcharts frame-by-frame.
+Instead of relying on unpredictable AI video generation models that hallucinate text or distort shapes, this tool gives an LLM a simple, declarative animation engine. The LLM translates plain-text explanations into high-level objects (`node`, `edge`, `packet`, `camera`, `caption`) and steps, and the MCP server deterministically renders crisp 60fps animations.
 
 ---
 
-## Why Go / Rust?
+## Why Rust?
 
-* **Single Binary Distribution:** No Python virtual environments, `pip` dependencies, or runtime version conflicts—just compile once and point your MCP client to the executable.
+* **Crisp 2D Vector & Text Rendering:** Uses `tiny-skia` for anti-aliased Whimsical-style shapes (rounded cards, cylinders, bezier arrows) and `cosmic-text` for sharp typography.
+* **Smooth 60fps Motion:** Native keyframe easing, moving data packets, highlights, and camera pan/zoom—piped directly to `ffmpeg` without writing temporary PNGs to disk.
 * **100% Deterministic & Predictable:** Text, boxes, and arrows never warp or hallucinate.
-* **Zero Heavy UI Frameworks:** Uses **Graphviz** (`dot`) for automatic layout math and native standard library image/GIF encoders (`image/gif` in Go or the `gif` crate in Rust) to stitch frames in milliseconds.
-* **Write Once, Reuse Infinitely:** The LLM does not write rendering code for each request; it simply calls the `create_flowchart_gif` tool with new JSON arguments.
+* **Write Once, Reuse Infinitely:** The LLM does not write rendering code for each request; it simply calls `create_flowchart_animation` with structured JSON/YAML.
 
 ---
 
 ## Architecture & Workflow
 
-1. **User Prompt:** You describe a process or architecture in plain English (e.g., *"Animate how a Transformer processes text"*).
-2. **LLM Choreography:** The AI maps your explanation into three simple lists:
-   * `nodes`: Boxes with IDs and labels.
-   * `edges`: Directed arrows connecting nodes.
-   * `steps`: Frame-by-frame instructions specifying which nodes/edges to highlight and what caption to display.
-3. **Deterministic Render:** The Go/Rust MCP server executes `create_flowchart_gif`, renders each frame via Graphviz `dot`, quantizes and stitches the frames natively in memory, and writes a looping `.gif` to disk.
+1. **User Prompt:** You describe a process or architecture in plain English (e.g., *"Animate how OAuth2 works"*).
+2. **LLM Choreography:** The AI maps your explanation into a declarative scene:
+   * `objects`: Whimsical-style nodes (`card`, `database`, `user`, `cloud`, `code`).
+   * `edges`: Directed arrows connecting objects.
+   * `steps`: Timeline actions (`zoom_to`, `highlight`, `send_packet`, `caption`) with durations.
+3. **Layout & Render:**
+   * **Graphviz (`dot -Tjson`)** computes exact node positions and edge splines.
+   * **Rust (`tiny-skia` + `cosmic-text`)** renders smooth 60fps frames with easing.
+   * **FFmpeg** encodes the raw RGBA stream directly into `.mp4` or `.gif`.
 
 ---
 
-## Tech Stack Options
+## Tech Stack
 
-| Language | Official / Popular MCP SDK | Layout Engine | GIF Assembly |
-| :--- | :--- | :--- | :--- |
-| **Go** *(Recommended for speed of build)* | `https://github.com` | Graphviz CLI (`os/exec` -> `dot -Tpng`) | Standard Library (`image/png`, `image/gif`, `image/draw`) |
-| **Rust** | `rmcp` (Official Rust MCP SDK) | Graphviz CLI (`std::process::Command` -> `dot -Tpng`) | `image` + `gif` crates |
+| Component | Crate / Tool | Purpose |
+| :--- | :--- | :--- |
+| **MCP Server** | `rmcp` | Official Rust MCP SDK |
+| **Layout Engine** | Graphviz (`dot -Tjson`) | Automatic node & edge coordinates |
+| **2D Rendering** | `tiny-skia` + `cosmic-text` | Whimsical-style shapes, arrows & crisp text |
+| **Video / GIF Export** | `ffmpeg` | Encodes raw frames to `.mp4` or `.gif` |
 
 ---
 
 ## Prerequisites
 
-* **Go 1.22+** (or **Rust / Cargo**)
-* **Graphviz** (System binary required for automatic flowchart layout)
+* **Rust / Cargo** (1.80+)
+* **Graphviz** (`dot` in `$PATH`)
+* **FFmpeg** (`ffmpeg` in `$PATH`)
 
-### Install Graphviz
-* **macOS:** `brew install graphviz`
-* **Linux (Ubuntu/Debian):** `sudo apt-get install graphviz`
-* **Windows:** `winget install graphviz`
+### Install Graphviz & FFmpeg
+* **macOS:** `brew install graphviz ffmpeg`
+* **Linux (Ubuntu/Debian):** `sudo apt-get install graphviz ffmpeg`
+* **Windows:** `winget install graphviz ffmpeg`
 
 ---
 
-## Setup & Installation (Go Example)
+## Setup & Installation
 
-1. Build the binary:
+1. Build the release binary:
 ```bash
-go build -o flowchart-mcp .
+cargo build --release
 ```
 
 2. Add the compiled binary to your MCP client configuration (e.g., `claude_desktop_config.json` or `.cursor/mcp.json`):
@@ -60,7 +66,7 @@ go build -o flowchart-mcp .
 {
   "mcpServers": {
     "flowchart-animator": {
-      "command": "/absolute/path/to/flowchart-mcp"
+      "command": "/absolute/path/to/target/release/flowchart-mcp"
     }
   }
 }
@@ -70,44 +76,59 @@ go build -o flowchart-mcp .
 
 ## Example Tool Payload
 
-Behind the scenes, your AI assistant invokes `create_flowchart_gif` using structured JSON like this:
+Behind the scenes, your AI assistant invokes `create_flowchart_animation` using structured JSON/YAML like this:
 
-```json
-{
-  "nodes": [
-    {"id": "1", "label": "Client"},
-    {"id": "2", "label": "API Gateway"},
-    {"id": "3", "label": "Database"}
-  ],
-  "edges": [
-    {"from": "1", "to": "2", "label": "HTTPS"},
-    {"from": "2", "to": "3", "label": "Query"}
-  ],
-  "steps": [
-    {
-      "active_nodes": ["1"],
-      "caption": "1. Client initiates request"
-    },
-    {
-      "active_nodes": ["2"],
-      "active_edges": [{"from": "1", "to": "2"}],
-      "caption": "2. API Gateway authenticates request"
-    },
-    {
-      "active_nodes": ["3"],
-      "active_edges": [{"from": "2", "to": "3"}],
-      "caption": "3. Database fetches records"
-    }
-  ],
-  "output_path": "architecture.gif",
-  "frame_duration_ms": 800
-}
+```yaml
+theme: dark
+output_path: /tmp/architecture.mp4
+fps: 60
+
+objects:
+  - id: client
+    type: user
+    label: Client
+  - id: api
+    type: card
+    label: API Gateway
+  - id: db
+    type: database
+    label: Postgres
+
+edges:
+  - { from: client, to: api, label: HTTPS }
+  - { from: api, to: db, label: Query }
+
+steps:
+  - action: zoom_to
+    target: [client, api]
+    duration_ms: 600
+    caption: "1. Client initiates request"
+
+  - action: send_packet
+    from: client
+    to: api
+    duration_ms: 800
+    caption: "2. API Gateway authenticates request"
+
+  - action: send_packet
+    from: api
+    to: db
+    duration_ms: 800
+    caption: "3. Database fetches records"
 ```
+
+---
+
+## Extensible Custom Objects
+
+Users can extend the object library in two ways:
+* **Data-Driven (No Recompile):** Define reusable custom styles/components in YAML/JSON (shape, colors, corner radius, or custom `.svg`/`.png` icon) and reference them by name in `objects`.
+* **Rust Trait (`DrawableObject`):** Developers can implement a single `draw(&self, canvas, state)` trait to add new built-in visual primitives.
 
 ---
 
 ## Future Extensions
 
-* **Zero External Dependencies:** Replace Graphviz CLI with a pure Go/Rust Sugiyama layout algorithm for a 100% standalone binary.
-* **Additional Primitives:** Add `create_sequence_diagram_gif` and `create_moving_sprite_gif` tools to the same binary.
-* **Custom Themes:** Support dark mode, custom palettes, and SVG/PNG sprite icons inside nodes.
+* **Pure-Rust Layout:** Replace Graphviz CLI with a pure-Rust Sugiyama layout crate for fewer external dependencies.
+* **Additional Primitives:** Add `code_block`, `sequence_diagram`, and `chart` object types.
+* **Custom Themes:** Support custom color palettes and SVG/PNG icons inside nodes.
