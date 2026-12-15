@@ -96,8 +96,8 @@ pub fn render_frame(scene: &Scene, layout: &LayoutGraph, frame: &FrameState) -> 
     // 2. Groups
     for group_layout in &layout.groups {
         if let Some(rect) = world_rect_to_screen(
-            group_layout.x,
-            group_layout.y,
+            group_layout.x + group_layout.width * 0.5,
+            group_layout.y + group_layout.height * 0.5,
             group_layout.width,
             group_layout.height,
             frame,
@@ -214,9 +214,9 @@ pub fn render_frame(scene: &Scene, layout: &LayoutGraph, frame: &FrameState) -> 
                     theme.resolve_color(obj_def.text_color.as_deref(), theme.text_primary);
                 if let Some(label_rect) = Rect::from_xywh(
                     rect.left() + 8.0,
-                    rect.top() + rect.height() * 0.35,
+                    rect.top() + 8.0,
                     (rect.width() - 16.0).max(1.0),
-                    (rect.height() * 0.5).max(1.0),
+                    (rect.height() - 16.0).max(1.0),
                 ) {
                     text_renderer.draw_text(
                         &mut pixmap,
@@ -284,6 +284,7 @@ mod tests {
             direction: Direction::LR,
             fps: 60,
             output_path: "/tmp/out.mp4".to_string(),
+            audio_path: None,
             components: HashMap::new(),
             templates: HashMap::new(),
             groups: vec![],
@@ -297,6 +298,8 @@ mod tests {
                     fill: None,
                     stroke: None,
                     text_color: None,
+                    width: None,
+                    height: None,
                 },
                 ObjectDef {
                     id: "api".to_string(),
@@ -307,6 +310,8 @@ mod tests {
                     fill: None,
                     stroke: None,
                     text_color: None,
+                    width: None,
+                    height: None,
                 },
                 ObjectDef {
                     id: "db".to_string(),
@@ -317,6 +322,8 @@ mod tests {
                     fill: None,
                     stroke: None,
                     text_color: None,
+                    width: None,
+                    height: None,
                 },
             ],
             edges: vec![

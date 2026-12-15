@@ -7,11 +7,21 @@ fn escape_dot(s: &str) -> String {
 
 fn write_node(out: &mut String, obj: &ObjectDef, indent: &str) {
     let label = obj.label.as_deref().unwrap_or(&obj.id);
+    let mut attrs = vec![format!("label=\"{}\"", escape_dot(label))];
+    if let Some(w) = obj.width {
+        attrs.push(format!("width={:.3}", w / 72.0));
+    }
+    if let Some(h) = obj.height {
+        attrs.push(format!("height={:.3}", h / 72.0));
+    }
+    if obj.width.is_some() || obj.height.is_some() || label.contains('\n') {
+        attrs.push("fixedsize=false".to_string());
+    }
     let _ = writeln!(
         out,
-        "{indent}\"{}\" [label=\"{}\"];",
+        "{indent}\"{}\" [{}];",
         escape_dot(&obj.id),
-        escape_dot(label)
+        attrs.join(", ")
     );
 }
 
@@ -24,12 +34,15 @@ pub fn to_dot(scene: &Scene) -> String {
         Direction::TB => "TB",
     };
     let _ = writeln!(out, "    rankdir={rankdir};");
+    out.push_str("    nodesep=0.8;\n");
+    out.push_str("    ranksep=1.1;\n");
 
     for group in &scene.groups {
         let _ = writeln!(out, "    subgraph cluster_{} {{", group.id);
         if let Some(label) = &group.label {
             let _ = writeln!(out, "        label=\"{}\";", escape_dot(label));
         }
+        out.push_str("        margin=28;\n");
         for obj in scene
             .objects
             .iter()
@@ -81,6 +94,7 @@ mod tests {
             direction: Direction::LR,
             fps: 60,
             output_path: "/tmp/out.mp4".to_string(),
+            audio_path: None,
             components: Default::default(),
             templates: Default::default(),
             groups: vec![],
@@ -109,6 +123,8 @@ mod tests {
                 fill: None,
                 stroke: None,
                 text_color: None,
+                width: None,
+                height: None,
             },
             ObjectDef {
                 id: "api".to_string(),
@@ -119,6 +135,8 @@ mod tests {
                 fill: None,
                 stroke: None,
                 text_color: None,
+                width: None,
+                height: None,
             },
         ];
         scene.edges = vec![EdgeDef {
@@ -154,6 +172,8 @@ mod tests {
                 fill: None,
                 stroke: None,
                 text_color: None,
+                width: None,
+                height: None,
             },
             ObjectDef {
                 id: "b".to_string(),
@@ -164,6 +184,8 @@ mod tests {
                 fill: None,
                 stroke: None,
                 text_color: None,
+                width: None,
+                height: None,
             },
         ];
         scene.edges = vec![EdgeDef {
@@ -180,5 +202,41 @@ mod tests {
         assert!(dot.contains("\"a\" [label=\"a\"];"));
         assert!(dot.contains("\"b\" [label=\"b\"];"));
         assert!(dot.contains("\"a\" -> \"b\";"));
+    }
+
+    #[test]
+    fn generates_dot_with_custom_dimensions_and_multiline_labels() {
+        let mut scene = base_scene();
+        scene.objects = vec![
+            ObjectDef {
+                id: "sized".to_string(),
+                kind: "card".to_string(),
+                label: Some("Sized".to_string()),
+                sublabel: None,
+                group: None,
+                fill: None,
+                stroke: None,
+                text_color: None,
+                width: Some(144.0),
+                height: Some(72.0),
+            },
+            ObjectDef {
+                id: "multiline".to_string(),
+                kind: "card".to_string(),
+                label: Some("Line 1\nLine 2".to_string()),
+                sublabel: None,
+                group: None,
+                fill: None,
+                stroke: None,
+                text_color: None,
+                width: None,
+                height: None,
+            },
+        ];
+
+        let dot = to_dot(&scene);
+
+        assert!(dot.contains("\"sized\" [label=\"Sized\", width=2.000, height=1.000, fixedsize=false];"));
+        assert!(dot.contains("\"multiline\" [label=\"Line 1\nLine 2\", fixedsize=false];"));
     }
 }

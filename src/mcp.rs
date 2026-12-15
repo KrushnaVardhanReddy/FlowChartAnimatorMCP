@@ -63,6 +63,7 @@ pub fn render_scene_from_str(scene_input: &str) -> Result<AnimationResult, Pipel
         height,
         scene.fps,
         Path::new(&scene.output_path),
+        scene.audio_path.as_deref(),
     )?;
 
     Ok(AnimationResult {

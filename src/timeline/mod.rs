@@ -260,6 +260,7 @@ mod tests {
             direction: Direction::LR,
             fps: 10,
             output_path: "/tmp/out.mp4".to_string(),
+            audio_path: None,
             components: HashMap::new(),
             templates: HashMap::new(),
             groups: vec![],

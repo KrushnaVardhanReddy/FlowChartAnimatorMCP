@@ -1,0 +1,35 @@
+groups:
+  - id: input_prep
+    label: "1. Input & Positional Encoding"
+
+objects:
+  - id: tokens
+    type: user
+    label: "Input Tokens"
+    group: input_prep
+  - id: embed
+    type: card
+    label: "Input Embedding"
+    group: input_prep
+  - id: pos_enc
+    type: card
+    label: "Positional Encoding"
+    group: input_prep
+
+edges:
+  - { from: tokens, to: embed, label: "Token IDs", style: solid }
+  - { from: embed, to: pos_enc, label: "+ Sin/Cos", style: solid }
+
+steps:
+  - action: zoom_to
+    target: embed
+    duration_ms: 700
+    caption: "1. Tokens are embedded and combined with Positional Encoding"
+  - action: send_packet
+    from: tokens
+    to: embed
+    duration_ms: 600
+  - action: send_packet
+    from: embed
+    to: pos_enc
+    duration_ms: 600

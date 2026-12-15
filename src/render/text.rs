@@ -57,7 +57,12 @@ impl TextRenderer {
         let cosmic_color = CosmicColor::rgba(r, g, b, a);
 
         let origin_x = rect.left().round() as i32;
-        let origin_y = rect.top().round() as i32;
+        let total_text_height: f32 = buffer
+            .layout_runs()
+            .map(|r| r.line_height)
+            .sum();
+        let y_offset = ((rect.height() - total_text_height).max(0.0)) * 0.5;
+        let origin_y = (rect.top() + y_offset).round() as i32;
         let pm_w = pixmap.width() as i32;
         let pm_h = pixmap.height() as i32;
         let data = pixmap.data_mut();
@@ -178,5 +183,25 @@ mod tests {
 
         assert!(has_non_zero_in_y_range(&pixmap, 0, 120));
         assert!(has_non_zero_in_y_range(&pixmap, 600, 720));
+    }
+
+    #[test]
+    fn multiline_label_renders_all_lines_centered_without_clipping() {
+        let mut renderer = TextRenderer::new();
+        let mut pixmap = Pixmap::new(400, 200).unwrap();
+        let rect = Rect::from_xywh(20.0, 20.0, 360.0, 160.0).unwrap();
+
+        renderer.draw_text(
+            &mut pixmap,
+            "Line One\nLine Two\nLine Three",
+            rect,
+            18.0,
+            Color::WHITE,
+            Align::Center,
+        );
+
+        // Verify pixels are rendered across the vertical span (not clipped to top or single line)
+        assert!(has_non_zero_in_y_range(&pixmap, 50, 90));
+        assert!(has_non_zero_in_y_range(&pixmap, 90, 140));
     }
 }

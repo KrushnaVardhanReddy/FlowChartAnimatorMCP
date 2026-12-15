@@ -1,0 +1,12 @@
+imports:
+  - ./components.yaml
+  - ./scenes/01_input.yaml
+  - ./scenes/02_encoder.yaml
+  - ./scenes/03_decoder.yaml
+
+title: "Transformer Architecture — Attention Is All You Need"
+theme: whimsical-dark
+aspect_ratio: "16:9"
+direction: LR
+fps: 60
+output_path: /tmp/transformer_architecture.mp4

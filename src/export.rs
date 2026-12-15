@@ -25,6 +25,7 @@ pub fn export_frames<I>(
     height: u32,
     fps: u32,
     output_path: &Path,
+    audio_path: Option<&str>,
 ) -> Result<(), ExportError>
 where
     I: IntoIterator<Item = Vec<u8>>,
@@ -66,6 +67,9 @@ where
     ];
 
     if ext == "mp4" {
+        if let Some(audio) = audio_path {
+            args.extend(["-i".to_string(), audio.to_string()]);
+        }
         args.extend([
             "-c:v".to_string(),
             "libx264".to_string(),
@@ -73,8 +77,15 @@ where
             "yuv420p".to_string(),
             "-movflags".to_string(),
             "+faststart".to_string(),
-            out_arg,
         ]);
+        if audio_path.is_some() {
+            args.extend([
+                "-shortest".to_string(),
+                "-c:a".to_string(),
+                "aac".to_string(),
+            ]);
+        }
+        args.push(out_arg);
     } else {
         args.extend([
             "-vf".to_string(),
@@ -168,7 +179,7 @@ mod tests {
         let _ = fs::remove_file(&out);
 
         let frames = synthetic_frames(10, 64, 64);
-        export_frames(frames, 64, 64, 10, &out).expect("mp4 export should succeed");
+        export_frames(frames, 64, 64, 10, &out, None).expect("mp4 export should succeed");
 
         let meta = fs::metadata(&out).expect("mp4 file should exist");
         assert!(meta.len() > 0, "mp4 file should be non-empty");
@@ -181,7 +192,7 @@ mod tests {
         let _ = fs::remove_file(&out);
 
         let frames = synthetic_frames(10, 64, 64);
-        export_frames(frames, 64, 64, 10, &out).expect("gif export should succeed");
+        export_frames(frames, 64, 64, 10, &out, None).expect("gif export should succeed");
 
         let meta = fs::metadata(&out).expect("gif file should exist");
         assert!(meta.len() > 0, "gif file should be non-empty");

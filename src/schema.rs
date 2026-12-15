@@ -66,6 +66,8 @@ pub struct Scene {
     pub fps: u32,
     pub output_path: String,
     #[serde(default)]
+    pub audio_path: Option<String>,
+    #[serde(default)]
     pub components: HashMap<String, serde_json::Value>,
     #[serde(default)]
     pub templates: HashMap<String, TemplateDef>,
@@ -105,6 +107,10 @@ pub struct ObjectDef {
     pub fill: Option<String>,
     pub stroke: Option<String>,
     pub text_color: Option<String>,
+    #[serde(default)]
+    pub width: Option<f32>,
+    #[serde(default)]
+    pub height: Option<f32>,
 }
 
 fn default_object_type() -> String {
