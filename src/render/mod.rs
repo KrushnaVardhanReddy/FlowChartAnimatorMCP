@@ -284,6 +284,12 @@ pub fn render_frame(scene: &Scene, layout: &LayoutGraph, frame: &FrameState) -> 
                 let text_color =
                     theme.resolve_color(obj_def.text_color.as_deref(), theme.text_primary);
                 let left_pad = if obj_def.icon.is_some() { 36.0 } else { 8.0 };
+                let font_size = obj_def.font_size.unwrap_or(22.0);
+                let text_align = match obj_def.text_align {
+                    Some(crate::schema::TextAlign::Start) => Align::Left,
+                    Some(crate::schema::TextAlign::Center) | None => Align::Center,
+                    Some(crate::schema::TextAlign::End) => Align::Right,
+                };
                 if let Some(label_rect) = Rect::from_xywh(
                     rect.left() + left_pad,
                     rect.top() + 8.0,
@@ -294,9 +300,9 @@ pub fn render_frame(scene: &Scene, layout: &LayoutGraph, frame: &FrameState) -> 
                         &mut pixmap,
                         label,
                         label_rect,
-                        22.0 * zoom.clamp(0.7, 1.5),
+                        font_size * zoom.clamp(0.7, 1.5),
                         text_color,
-                        Align::Center,
+                        text_align,
                     );
                 }
             }
@@ -378,6 +384,10 @@ mod tests {
                     row: None,
                     col: None,
                     icon: None,
+                    font_size: None,
+                    icon_size: None,
+                    icon_color: None,
+                    text_align: None,
                 },
                 ObjectDef {
                     id: "api".to_string(),
@@ -393,6 +403,10 @@ mod tests {
                     row: None,
                     col: None,
                     icon: None,
+                    font_size: None,
+                    icon_size: None,
+                    icon_color: None,
+                    text_align: None,
                 },
                 ObjectDef {
                     id: "db".to_string(),
@@ -408,6 +422,10 @@ mod tests {
                     row: None,
                     col: None,
                     icon: None,
+                    font_size: None,
+                    icon_size: None,
+                    icon_color: None,
+                    text_align: None,
                 },
             ],
             edges: vec![

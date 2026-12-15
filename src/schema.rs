@@ -141,6 +141,15 @@ pub struct GroupDef {
     pub color: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TextAlign {
+    Start,
+    #[serde(alias = "middle")]
+    Center,
+    End,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ObjectDef {
     pub id: String,
@@ -162,6 +171,14 @@ pub struct ObjectDef {
     pub col: Option<usize>,
     #[serde(default)]
     pub icon: Option<String>,
+    #[serde(default)]
+    pub font_size: Option<f32>,
+    #[serde(default)]
+    pub icon_size: Option<f32>,
+    #[serde(default)]
+    pub icon_color: Option<String>,
+    #[serde(default)]
+    pub text_align: Option<TextAlign>,
 }
 
 fn default_object_type() -> String {
@@ -697,5 +714,38 @@ audio:
 "#;
         let high_scene = Scene::from_yaml(high_yaml).unwrap();
         assert!(high_scene.validate().is_err());
+    }
+
+    #[test]
+    fn parse_object_styling_fields() {
+        let yaml = r##"
+output_path: /tmp/out.mp4
+objects:
+  - id: a
+    label: Start
+    font_size: 18.5
+    icon_size: 32.0
+    icon_color: "#FF5500"
+    text_align: start
+  - id: b
+    label: Center
+    text_align: center
+  - id: c
+    label: Middle
+    text_align: middle
+  - id: d
+    label: End
+    text_align: end
+"##;
+        let scene = Scene::from_yaml(yaml).unwrap();
+        scene.validate().unwrap();
+
+        assert_eq!(scene.objects[0].font_size, Some(18.5));
+        assert_eq!(scene.objects[0].icon_size, Some(32.0));
+        assert_eq!(scene.objects[0].icon_color.as_deref(), Some("#FF5500"));
+        assert_eq!(scene.objects[0].text_align, Some(TextAlign::Start));
+        assert_eq!(scene.objects[1].text_align, Some(TextAlign::Center));
+        assert_eq!(scene.objects[2].text_align, Some(TextAlign::Center));
+        assert_eq!(scene.objects[3].text_align, Some(TextAlign::End));
     }
 }

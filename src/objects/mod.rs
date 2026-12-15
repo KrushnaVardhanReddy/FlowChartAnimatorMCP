@@ -53,6 +53,8 @@ pub struct Custom {
     pub stroke: Option<String>,
     pub radius: f32,
     pub icon: Option<String>,
+    pub icon_size: Option<f32>,
+    pub icon_color: Option<String>,
 }
 
 pub fn create_object(def: &ObjectDef) -> Box<dyn DrawableObject> {
@@ -74,6 +76,8 @@ pub fn create_object(def: &ObjectDef) -> Box<dyn DrawableObject> {
             stroke: def.stroke.clone(),
             radius: 12.0,
             icon: def.icon.clone(),
+            icon_size: def.icon_size,
+            icon_color: def.icon_color.clone(),
         }),
         _ => Box::new(Card {
             fill: def.fill.clone(),
@@ -182,34 +186,48 @@ impl DrawableObject for Custom {
 
         if let Some(icon_path) = self.icon.as_deref() {
             if icon_path.ends_with(".svg") {
-                draw_svg_icon(pixmap, rect, icon_path, state.opacity);
+                draw_svg_icon(
+                    pixmap,
+                    rect,
+                    icon_path,
+                    state.opacity,
+                    self.icon_size.unwrap_or(24.0),
+                    self.icon_color.as_deref().unwrap_or("#38BDF8"),
+                );
             }
         }
     }
 }
 
-fn draw_svg_icon(pixmap: &mut Pixmap, rect: Rect, icon_path: &str, opacity: f32) {
+fn draw_svg_icon(
+    pixmap: &mut Pixmap,
+    rect: Rect,
+    icon_path: &str,
+    opacity: f32,
+    icon_size: f32,
+    icon_color: &str,
+) {
     let Ok(svg_data) = std::fs::read(icon_path) else {
         return;
     };
-    let svg_text = String::from_utf8_lossy(&svg_data).replace("currentColor", "#38BDF8");
+    let svg_text = String::from_utf8_lossy(&svg_data).replace("currentColor", icon_color);
     let Ok(tree) = resvg::usvg::Tree::from_data(svg_text.as_bytes(), &resvg::usvg::Options::default()) else {
         return;
     };
 
-    let icon_size: u32 = 24;
-    let Some(mut icon_pixmap) = Pixmap::new(icon_size, icon_size) else {
+    let icon_size_px = icon_size.round().max(1.0) as u32;
+    let Some(mut icon_pixmap) = Pixmap::new(icon_size_px, icon_size_px) else {
         return;
     };
 
     let svg_size = tree.size();
-    let scale_x = icon_size as f32 / svg_size.width().max(1.0);
-    let scale_y = icon_size as f32 / svg_size.height().max(1.0);
+    let scale_x = icon_size_px as f32 / svg_size.width().max(1.0);
+    let scale_y = icon_size_px as f32 / svg_size.height().max(1.0);
     let transform = tiny_skia::Transform::from_scale(scale_x, scale_y);
     resvg::render(&tree, transform, &mut icon_pixmap.as_mut());
 
     let x = (rect.left() + 10.0).round() as i32;
-    let y = (rect.top() + (rect.height() - icon_size as f32) * 0.5).round() as i32;
+    let y = (rect.top() + (rect.height() - icon_size_px as f32) * 0.5).round() as i32;
     let paint = tiny_skia::PixmapPaint {
         opacity,
         ..Default::default()
@@ -427,6 +445,8 @@ mod tests {
                 stroke: Some("#FFFFFF".to_string()),
                 radius: 12.0,
                 icon: None,
+                icon_size: None,
+                icon_color: None,
             }),
         ];
 
@@ -447,6 +467,8 @@ mod tests {
             stroke: Some("#38BDF8".to_string()),
             radius: 12.0,
             icon: Some("assets/icons/server.svg".to_string()),
+            icon_size: None,
+            icon_color: None,
         };
 
         let mut pixmap = Pixmap::new(180, 100).unwrap();

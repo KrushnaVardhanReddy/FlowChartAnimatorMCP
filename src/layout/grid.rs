@@ -201,6 +201,10 @@ mod tests {
             row,
             col,
             icon: None,
+            font_size: None,
+            icon_size: None,
+            icon_color: None,
+            text_align: None,
         }
     }
 
