@@ -1,0 +1,118 @@
+title: "OAuth2 Authorization Code Flow"
+theme: whimsical-dark
+aspect_ratio: "16:9"
+fps: 30
+step_duration: 1100ms
+output_path: /tmp/oauth2_flow.mp4
+
+objects:
+  - id: user
+    type: actor
+    label: "User Browser"
+    row: 0
+    col: 0
+    fill: "#3B82F6"
+  - id: client
+    type: server
+    label: "Client App"
+    row: 0
+    col: 1
+    fill: "#8B5CF6"
+  - id: auth_server
+    type: server
+    label: "Auth Server"
+    row: 0
+    col: 2
+    fill: "#F59E0B"
+  - id: api
+    type: server
+    label: "Resource API"
+    row: 0
+    col: 3
+    fill: "#10B981"
+
+  - id: consent
+    type: queue
+    label: "Login & Consent"
+    row: 1
+    col: 2
+    fill: "#6366F1"
+  - id: token_store
+    type: database
+    label: "Token Store"
+    row: 1
+    col: 1
+    fill: "#EC4899"
+
+edges:
+  - { from: user, to: client, label: "1. Click Login", style: solid }
+  - { from: client, to: auth_server, label: "2. Auth Request", style: solid }
+  - { from: auth_server, to: consent, label: "3. Prompt User", style: dashed }
+  - { from: auth_server, to: client, label: "4. Auth Code", style: solid }
+  - { from: client, to: token_store, label: "5. Store Token", style: dashed }
+  - { from: client, to: api, label: "6. Bearer Token", style: solid }
+
+steps:
+  - action: caption
+    text: "User initiates OAuth2 login in browser"
+  - action: send_packet
+    from: user
+    to: client
+    label: "GET /login"
+    color: "#60A5FA"
+    duration: 1000ms
+
+  - action: caption
+    text: "Client redirects to Authorization Server"
+  - action: send_packet
+    from: client
+    to: auth_server
+    label: "client_id + scope"
+    color: "#A78BFA"
+    duration: 1000ms
+
+  - action: caption
+    text: "User approves requested permissions"
+  - action: send_packet
+    from: auth_server
+    to: consent
+    label: "Consent UI"
+    color: "#FBBF24"
+    duration: 1000ms
+  - action: highlight
+    target: consent
+    color: "#10B981"
+    duration: 1000ms
+
+  - action: caption
+    text: "Auth Server returns short-lived code"
+  - action: send_packet
+    from: auth_server
+    to: client
+    label: "auth_code"
+    color: "#34D399"
+    duration: 1000ms
+
+  - action: caption
+    text: "Client exchanges code for access token"
+  - action: send_packet
+    from: client
+    to: token_store
+    label: "access_token"
+    color: "#F472B6"
+    duration: 1000ms
+
+  - action: caption
+    text: "Client calls Resource API with Bearer token"
+  - action: send_packet
+    from: client
+    to: api
+    label: "Bearer JWT"
+    color: "#10B981"
+    duration: 1100ms
+  - action: highlight
+    target: api
+    color: "#10B981"
+    duration: 1000ms
+  - action: wait
+    duration: 800ms

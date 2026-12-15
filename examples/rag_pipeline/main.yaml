@@ -1,0 +1,105 @@
+title: "RAG Pipeline Architecture"
+theme: whimsical-dark
+aspect_ratio: "16:9"
+fps: 30
+step_duration: 1100ms
+output_path: /tmp/rag_pipeline.mp4
+
+objects:
+  - id: docs
+    type: database
+    label: "Knowledge Base"
+    row: 0
+    col: 0
+    fill: "#3B82F6"
+  - id: embedder
+    type: server
+    label: "Embedding Model"
+    row: 0
+    col: 1
+    fill: "#8B5CF6"
+  - id: vectordb
+    type: database
+    label: "Vector DB"
+    row: 0
+    col: 2
+    fill: "#EC4899"
+
+  - id: user
+    type: actor
+    label: "User Query"
+    row: 1
+    col: 0
+    fill: "#10B981"
+  - id: retriever
+    type: server
+    label: "Top-K Retriever"
+    row: 1
+    col: 2
+    fill: "#F59E0B"
+  - id: llm
+    type: server
+    label: "LLM Generator"
+    row: 1
+    col: 3
+    fill: "#6366F1"
+
+edges:
+  - { from: docs, to: embedder, label: "Chunks", style: solid }
+  - { from: embedder, to: vectordb, label: "Vectors", style: solid }
+  - { from: user, to: retriever, label: "Query", style: solid }
+  - { from: vectordb, to: retriever, label: "Matches", style: dashed }
+  - { from: retriever, to: llm, label: "Context + Prompt", style: solid }
+
+steps:
+  - action: caption
+    text: "Index documents into dense vector embeddings"
+  - action: send_packet
+    from: docs
+    to: embedder
+    label: "Text Chunks"
+    color: "#60A5FA"
+    duration: 1000ms
+  - action: send_packet
+    from: embedder
+    to: vectordb
+    label: "float[1536]"
+    color: "#A78BFA"
+    duration: 1000ms
+
+  - action: caption
+    text: "User submits a natural language question"
+  - action: send_packet
+    from: user
+    to: retriever
+    label: "Question"
+    color: "#34D399"
+    duration: 1000ms
+
+  - action: caption
+    text: "Retriever fetches top-K relevant chunks"
+  - action: send_packet
+    from: vectordb
+    to: retriever
+    label: "Top-K Docs"
+    color: "#F472B6"
+    duration: 1000ms
+  - action: highlight
+    target: retriever
+    color: "#FBBF24"
+    duration: 1000ms
+
+  - action: caption
+    text: "LLM generates grounded answer from context"
+  - action: send_packet
+    from: retriever
+    to: llm
+    label: "Augmented Prompt"
+    color: "#818CF8"
+    duration: 1100ms
+  - action: highlight
+    target: llm
+    color: "#10B981"
+    duration: 1000ms
+  - action: wait
+    duration: 800ms

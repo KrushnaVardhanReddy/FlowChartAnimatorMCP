@@ -1,0 +1,113 @@
+title: "CI/CD Pipeline"
+theme: whimsical-dark
+aspect_ratio: "16:9"
+fps: 30
+step_duration: 1100ms
+output_path: /tmp/cicd_pipeline.mp4
+
+objects:
+  - id: git
+    type: database
+    label: "Git Push"
+    row: 1
+    col: 0
+    fill: "#F59E0B"
+  - id: lint
+    type: server
+    label: "Lint & Format"
+    row: 0
+    col: 1
+    fill: "#3B82F6"
+  - id: test
+    type: server
+    label: "Unit & Int Tests"
+    row: 2
+    col: 1
+    fill: "#8B5CF6"
+  - id: build
+    type: server
+    label: "Docker Build"
+    row: 1
+    col: 2
+    fill: "#EC4899"
+  - id: deploy
+    type: server
+    label: "Prod Deploy"
+    row: 1
+    col: 3
+    fill: "#10B981"
+
+edges:
+  - { from: git, to: lint, label: "Trigger", style: solid }
+  - { from: git, to: test, label: "Trigger", style: solid }
+  - { from: lint, to: build, label: "Pass", style: solid }
+  - { from: test, to: build, label: "Pass", style: solid }
+  - { from: build, to: deploy, label: "Image", style: solid }
+
+steps:
+  - action: caption
+    text: "Developer pushes commit to main branch"
+  - action: highlight
+    target: git
+    color: "#FBBF24"
+    duration: 1000ms
+
+  - action: caption
+    text: "Run lint and test suites in parallel"
+  - action: parallel
+    steps:
+      - action: send_packet
+        from: git
+        to: lint
+        label: "Lint"
+        color: "#60A5FA"
+        duration: 1100ms
+      - action: send_packet
+        from: git
+        to: test
+        label: "Tests"
+        color: "#A78BFA"
+        duration: 1100ms
+
+  - action: parallel
+    steps:
+      - action: highlight
+        target: lint
+        color: "#10B981"
+        duration: 1000ms
+      - action: highlight
+        target: test
+        color: "#10B981"
+        duration: 1000ms
+
+  - action: caption
+    text: "Checks pass; build container image"
+  - action: parallel
+    steps:
+      - action: send_packet
+        from: lint
+        to: build
+        label: "OK"
+        color: "#34D399"
+        duration: 1000ms
+      - action: send_packet
+        from: test
+        to: build
+        label: "OK"
+        color: "#34D399"
+        duration: 1000ms
+
+  - action: caption
+    text: "Deploy verified image to production"
+  - action: send_packet
+    from: build
+    to: deploy
+    label: "v1.4.2"
+    color: "#10B981"
+    duration: 1100ms
+  - action: highlight
+    target: deploy
+    color: "#10B981"
+    duration: 1000ms
+  - action: wait
+    duration: 800ms
