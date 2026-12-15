@@ -372,6 +372,8 @@ mod tests {
                     text_color: None,
                     width: None,
                     height: None,
+                    row: None,
+                    col: None,
                 },
                 ObjectDef {
                     id: "api".to_string(),
@@ -384,6 +386,8 @@ mod tests {
                     text_color: None,
                     width: None,
                     height: None,
+                    row: None,
+                    col: None,
                 },
                 ObjectDef {
                     id: "db".to_string(),
@@ -396,6 +400,8 @@ mod tests {
                     text_color: None,
                     width: None,
                     height: None,
+                    row: None,
+                    col: None,
                 },
             ],
             edges: vec![

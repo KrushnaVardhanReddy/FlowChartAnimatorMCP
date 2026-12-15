@@ -113,6 +113,10 @@ pub struct ObjectDef {
     pub width: Option<f32>,
     #[serde(default)]
     pub height: Option<f32>,
+    #[serde(default)]
+    pub row: Option<usize>,
+    #[serde(default)]
+    pub col: Option<usize>,
 }
 
 fn default_object_type() -> String {

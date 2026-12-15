@@ -126,6 +126,8 @@ mod tests {
                 text_color: None,
                 width: None,
                 height: None,
+                row: None,
+                col: None,
             },
             ObjectDef {
                 id: "api".to_string(),
@@ -138,6 +140,8 @@ mod tests {
                 text_color: None,
                 width: None,
                 height: None,
+                row: None,
+                col: None,
             },
         ];
         scene.edges = vec![EdgeDef {
@@ -175,6 +179,8 @@ mod tests {
                 text_color: None,
                 width: None,
                 height: None,
+                row: None,
+                col: None,
             },
             ObjectDef {
                 id: "b".to_string(),
@@ -187,6 +193,8 @@ mod tests {
                 text_color: None,
                 width: None,
                 height: None,
+                row: None,
+                col: None,
             },
         ];
         scene.edges = vec![EdgeDef {
@@ -220,6 +228,8 @@ mod tests {
                 text_color: None,
                 width: Some(144.0),
                 height: Some(72.0),
+                row: None,
+                col: None,
             },
             ObjectDef {
                 id: "multiline".to_string(),
@@ -232,6 +242,8 @@ mod tests {
                 text_color: None,
                 width: None,
                 height: None,
+                row: None,
+                col: None,
             },
         ];
 

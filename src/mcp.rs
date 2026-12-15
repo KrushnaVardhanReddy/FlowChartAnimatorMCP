@@ -8,7 +8,7 @@ use rmcp::{
 use serde::{Deserialize, Serialize};
 
 use crate::export::{export_frames, ExportError};
-use crate::layout::{run_dot_layout, LayoutError};
+use crate::layout::{compute_layout, LayoutError};
 use crate::render::{render_frame, resolution_for_aspect_ratio};
 use crate::schema::{Scene, SchemaError};
 use crate::timeline::Timeline;
@@ -51,7 +51,7 @@ pub fn render_scene_from_str(scene_input: &str) -> Result<AnimationResult, Pipel
 pub fn render_scene(scene: Scene) -> Result<AnimationResult, PipelineError> {
     scene.validate()?;
 
-    let layout = run_dot_layout(&scene)?;
+    let layout = compute_layout(&scene)?;
     let timeline = Timeline::from_scene(&scene, &layout);
     let (width, height) = resolution_for_aspect_ratio(&scene.aspect_ratio);
     let total_frames = timeline.total_frames();
