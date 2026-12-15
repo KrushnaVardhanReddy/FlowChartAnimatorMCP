@@ -55,6 +55,8 @@ fn default_fps() -> u32 {
 pub struct Scene {
     #[serde(default)]
     pub imports: Vec<String>,
+    #[serde(default)]
+    pub scenes: Vec<SceneEntry>,
     pub title: Option<String>,
     #[serde(default)]
     pub theme: Theme,
@@ -126,6 +128,30 @@ pub struct EdgeDef {
     pub color: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum TransitionType {
+    #[default]
+    None,
+    Fade,
+    SlideLeft,
+    ZoomOut,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TransitionDef {
+    #[serde(rename = "type")]
+    pub r#type: TransitionType,
+    pub duration_ms: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SceneEntry {
+    pub file: String,
+    #[serde(default)]
+    pub transition: Option<TransitionDef>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StepDef {
     pub action: Option<String>,
@@ -138,6 +164,8 @@ pub struct StepDef {
     #[serde(rename = "use")]
     pub use_template: Option<String>,
     pub with: Option<HashMap<String, serde_json::Value>>,
+    #[serde(default)]
+    pub transition: Option<TransitionDef>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

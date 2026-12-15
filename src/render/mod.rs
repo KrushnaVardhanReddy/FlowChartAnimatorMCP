@@ -81,6 +81,77 @@ fn point_along_polyline(points: &[Point], t: f32) -> Option<Point> {
 
 /// Renders a single animation frame onto a `tiny_skia::Pixmap`.
 /// Draw order: Background -> Groups -> Edges -> Objects -> Packets -> Title -> Caption bar.
+pub fn blend_frames(
+    from: &Pixmap,
+    to: &Pixmap,
+    transition: crate::schema::TransitionType,
+    t: f32,
+) -> Pixmap {
+    let t = t.clamp(0.0, 1.0);
+    let w = from.width();
+    let h = from.height();
+
+    match transition {
+        crate::schema::TransitionType::None => {
+            if t < 1.0 {
+                from.clone()
+            } else {
+                to.clone()
+            }
+        }
+        crate::schema::TransitionType::Fade => {
+            let mut out = Pixmap::new(w, h).expect("valid pixmap dimensions");
+            let from_data = from.data();
+            let to_data = to.data();
+            let out_data = out.data_mut();
+            let inv = 1.0 - t;
+            for i in 0..out_data.len().min(from_data.len()).min(to_data.len()) {
+                out_data[i] = (from_data[i] as f32 * inv + to_data[i] as f32 * t).round() as u8;
+            }
+            out
+        }
+        crate::schema::TransitionType::SlideLeft => {
+            let mut out = Pixmap::new(w, h).expect("valid pixmap dimensions");
+            let offset = (w as f32 * t).round() as u32;
+            let from_data = from.data();
+            let to_data = to.data();
+            let out_data = out.data_mut();
+            let row_bytes = (w * 4) as usize;
+            for y in 0..h as usize {
+                let row_start = y * row_bytes;
+                for x in 0..w {
+                    let dst_idx = row_start + (x * 4) as usize;
+                    if x + offset < w {
+                        let src_idx = row_start + ((x + offset) * 4) as usize;
+                        out_data[dst_idx..dst_idx + 4].copy_from_slice(&from_data[src_idx..src_idx + 4]);
+                    } else {
+                        let to_x = x - (w - offset);
+                        let src_idx = row_start + (to_x * 4) as usize;
+                        out_data[dst_idx..dst_idx + 4].copy_from_slice(&to_data[src_idx..src_idx + 4]);
+                    }
+                }
+            }
+            out
+        }
+        crate::schema::TransitionType::ZoomOut => {
+            let mut out = to.clone();
+            let scale = (1.0 - 0.35 * t).max(0.05);
+            let cx = w as f32 * 0.5;
+            let cy = h as f32 * 0.5;
+            let transform = Transform::from_translate(-cx, -cy)
+                .post_scale(scale, scale)
+                .post_translate(cx, cy);
+            let paint = tiny_skia::PixmapPaint {
+                opacity: 1.0 - t,
+                blend_mode: tiny_skia::BlendMode::SourceOver,
+                quality: tiny_skia::FilterQuality::Bilinear,
+            };
+            out.draw_pixmap(0, 0, from.as_ref(), &paint, transform, None);
+            out
+        }
+    }
+}
+
 pub fn render_frame(scene: &Scene, layout: &LayoutGraph, frame: &FrameState) -> Pixmap {
     let (w, h) = resolution_for_aspect_ratio(&scene.aspect_ratio);
     let mut pixmap = Pixmap::new(w, h).expect("valid pixmap dimensions");
@@ -278,6 +349,7 @@ mod tests {
     fn renders_three_node_frame_to_1920x1080_rgba_buffer() {
         let scene = Scene {
             imports: vec![],
+            scenes: vec![],
             title: Some("Three-Node Architecture".to_string()),
             theme: SchemaTheme::WhimsicalDark,
             aspect_ratio: "16:9".to_string(),
@@ -413,5 +485,50 @@ mod tests {
         assert_eq!(pixmap.width(), 1920);
         assert_eq!(pixmap.height(), 1080);
         assert_eq!(pixmap.data().len(), 1920 * 1080 * 4);
+    }
+
+    #[test]
+    fn blend_frames_fade_midpoint_averages_solid_colors() {
+        let mut from = Pixmap::new(4, 4).unwrap();
+        from.fill(tiny_skia::Color::from_rgba8(200, 100, 0, 255));
+        let mut to = Pixmap::new(4, 4).unwrap();
+        to.fill(tiny_skia::Color::from_rgba8(0, 200, 100, 255));
+
+        let blended = blend_frames(&from, &to, crate::schema::TransitionType::Fade, 0.5);
+        let px = blended.pixel(0, 0).unwrap();
+        assert!((px.red() as i32 - 100).abs() <= 1, "red={}", px.red());
+        assert!((px.green() as i32 - 150).abs() <= 1, "green={}", px.green());
+        assert!((px.blue() as i32 - 50).abs() <= 1, "blue={}", px.blue());
+        assert_eq!(px.alpha(), 255);
+    }
+
+    #[test]
+    fn blend_frames_slide_left_shifts_pixels_horizontally() {
+        let mut from = Pixmap::new(4, 2).unwrap();
+        from.fill(tiny_skia::Color::from_rgba8(255, 0, 0, 255));
+        let mut to = Pixmap::new(4, 2).unwrap();
+        to.fill(tiny_skia::Color::from_rgba8(0, 0, 255, 255));
+
+        let blended = blend_frames(&from, &to, crate::schema::TransitionType::SlideLeft, 0.5);
+        // At t=0.5 on width=4, left half (x=0,1) should be `from` (red), right half (x=2,3) should be `to` (blue)
+        assert_eq!(blended.pixel(0, 0).unwrap().red(), 255);
+        assert_eq!(blended.pixel(1, 0).unwrap().red(), 255);
+        assert_eq!(blended.pixel(2, 0).unwrap().blue(), 255);
+        assert_eq!(blended.pixel(3, 0).unwrap().blue(), 255);
+    }
+
+    #[test]
+    fn blend_frames_zoom_out_produces_valid_frame() {
+        let mut from = Pixmap::new(8, 8).unwrap();
+        from.fill(tiny_skia::Color::from_rgba8(255, 0, 0, 255));
+        let mut to = Pixmap::new(8, 8).unwrap();
+        to.fill(tiny_skia::Color::from_rgba8(0, 255, 0, 255));
+
+        let blended = blend_frames(&from, &to, crate::schema::TransitionType::ZoomOut, 0.5);
+        assert_eq!(blended.width(), 8);
+        assert_eq!(blended.height(), 8);
+        // Corner pixel should show `to` (green) as `from` has zoomed inward
+        let corner = blended.pixel(0, 0).unwrap();
+        assert!(corner.green() > 0);
     }
 }

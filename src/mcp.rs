@@ -1,4 +1,5 @@
 use std::path::Path;
+use rayon::prelude::*;
 use rmcp::{
     Error as McpError, ServerHandler,
     model::{CallToolResult, Content, ServerCapabilities, ServerInfo},
@@ -44,6 +45,10 @@ pub fn render_scene_from_str(scene_input: &str) -> Result<AnimationResult, Pipel
     } else {
         Scene::from_yaml(scene_input)?
     };
+    render_scene(scene)
+}
+
+pub fn render_scene(scene: Scene) -> Result<AnimationResult, PipelineError> {
     scene.validate()?;
 
     let layout = run_dot_layout(&scene)?;
@@ -51,11 +56,14 @@ pub fn render_scene_from_str(scene_input: &str) -> Result<AnimationResult, Pipel
     let (width, height) = resolution_for_aspect_ratio(&scene.aspect_ratio);
     let total_frames = timeline.total_frames();
 
-    let frames = (0..total_frames).map(|idx| {
-        let frame_state = timeline.frame_at(idx);
-        let pixmap = render_frame(&scene, &layout, &frame_state);
-        pixmap.take()
-    });
+    let frames: Vec<Vec<u8>> = (0..total_frames)
+        .into_par_iter()
+        .map(|idx| {
+            let frame_state = timeline.frame_at(idx);
+            let pixmap = render_frame(&scene, &layout, &frame_state);
+            pixmap.take()
+        })
+        .collect();
 
     export_frames(
         frames,

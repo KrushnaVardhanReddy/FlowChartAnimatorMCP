@@ -36,14 +36,10 @@ edges:
   - { from: linear, to: softmax, label: "Logits", style: solid }
 
 steps:
-  - parallel:
-      - action: zoom_to
-        target: dec_cross_attn
-        duration_ms: 800
-      - action: send_packet
-        from: enc_norm2
-        to: dec_cross_attn
-        duration_ms: 800
+  - action: send_packet
+    from: enc_norm2
+    to: dec_cross_attn
+    duration_ms: 800
     caption: "3. Decoder: Cross-Attention attends to Encoder K, V memory"
   - action: send_packet
     from: dec_masked_attn
@@ -53,14 +49,10 @@ steps:
     from: dec_cross_attn
     to: dec_ffn
     duration_ms: 500
-  - parallel:
-      - action: zoom_to
-        target: softmax
-        duration_ms: 700
-      - action: send_packet
-        from: dec_ffn
-        to: linear
-        duration_ms: 700
+  - action: send_packet
+    from: dec_ffn
+    to: linear
+    duration_ms: 700
     caption: "4. Linear + Softmax outputs next-token probabilities"
   - action: send_packet
     from: linear

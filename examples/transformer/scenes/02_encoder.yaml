@@ -30,14 +30,10 @@ edges:
   - { from: enc_ffn, to: enc_norm2, label: "Residual", style: solid }
 
 steps:
-  - parallel:
-      - action: zoom_to
-        target: enc_attn
-        duration_ms: 700
-      - action: send_packet
-        from: pos_enc
-        to: enc_attn
-        duration_ms: 700
+  - action: send_packet
+    from: pos_enc
+    to: enc_attn
+    duration_ms: 700
     caption: "2. Encoder: Multi-Head Self-Attention relates every token to every other"
   - action: send_packet
     from: enc_attn

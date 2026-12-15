@@ -19,6 +19,27 @@ pub enum ExportError {
     Io(#[from] std::io::Error),
 }
 
+fn has_nvenc() -> bool {
+    Command::new("ffmpeg")
+        .args([
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=256x256:d=0.1",
+            "-c:v",
+            "h264_nvenc",
+            "-f",
+            "null",
+            "-",
+        ])
+        .output()
+        .map(|out| out.status.success())
+        .unwrap_or(false)
+}
+
 pub fn export_frames<I>(
     frames: I,
     width: u32,
@@ -70,9 +91,14 @@ where
         if let Some(audio) = audio_path {
             args.extend(["-i".to_string(), audio.to_string()]);
         }
+        let video_codec = if has_nvenc() {
+            "h264_nvenc"
+        } else {
+            "libx264"
+        };
         args.extend([
             "-c:v".to_string(),
-            "libx264".to_string(),
+            video_codec.to_string(),
             "-pix_fmt".to_string(),
             "yuv420p".to_string(),
             "-movflags".to_string(),
@@ -80,6 +106,10 @@ where
         ]);
         if audio_path.is_some() {
             args.extend([
+                "-map".to_string(),
+                "0:v:0".to_string(),
+                "-map".to_string(),
+                "1:a:0".to_string(),
                 "-shortest".to_string(),
                 "-c:a".to_string(),
                 "aac".to_string(),

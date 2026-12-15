@@ -254,6 +254,7 @@ mod tests {
     fn sample_scene(steps: Vec<StepDef>) -> Scene {
         Scene {
             imports: vec![],
+            scenes: vec![],
             title: None,
             theme: Theme::WhimsicalDark,
             aspect_ratio: "16:9".to_string(),
@@ -281,6 +282,7 @@ mod tests {
             parallel: None,
             use_template: None,
             with: None,
+            transition: None,
         }
     }
 
@@ -318,6 +320,7 @@ mod tests {
             parallel: Some(vec![c1, c2]),
             use_template: None,
             with: None,
+            transition: None,
         };
 
         let timeline = Timeline::from_scene(&sample_scene(vec![parallel_step]), &sample_layout());

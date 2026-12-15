@@ -1,4 +1,5 @@
 pub mod schema;
+pub mod loader;
 pub mod layout;
 pub mod timeline;
 pub mod theme;

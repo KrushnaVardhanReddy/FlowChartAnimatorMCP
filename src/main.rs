@@ -1,8 +1,9 @@
 use std::env;
-use std::fs;
+use std::path::Path;
 use std::process;
 
-use flowchart_mcp::mcp::{render_scene_from_str, FlowchartMcpServer};
+use flowchart_mcp::loader::load_scene_from_file;
+use flowchart_mcp::mcp::{render_scene, FlowchartMcpServer};
 use rmcp::{transport::stdio, ServiceExt};
 
 #[tokio::main]
@@ -14,14 +15,14 @@ async fn main() {
             process::exit(1);
         }
         let path = &args[2];
-        let content = match fs::read_to_string(path) {
-            Ok(c) => c,
+        let scene = match load_scene_from_file(Path::new(path)) {
+            Ok(s) => s,
             Err(e) => {
-                eprintln!("Failed to read {}: {}", path, e);
+                eprintln!("Failed to load {}: {}", path, e);
                 process::exit(1);
             }
         };
-        match render_scene_from_str(&content) {
+        match render_scene(scene) {
             Ok(res) => {
                 println!(
                     "{}",

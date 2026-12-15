@@ -88,6 +88,7 @@ mod tests {
     fn base_scene() -> Scene {
         Scene {
             imports: vec![],
+            scenes: vec![],
             title: None,
             theme: Default::default(),
             aspect_ratio: "16:9".to_string(),
