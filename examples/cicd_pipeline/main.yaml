@@ -4,6 +4,10 @@ aspect_ratio: "16:9"
 fps: 30
 step_duration: 1100ms
 output_path: /tmp/cicd_pipeline.mp4
+tts:
+  provider: http
+  voice: af_heart
+  endpoint: http://localhost:3030/v1/audio/speech
 
 objects:
   - id: git
