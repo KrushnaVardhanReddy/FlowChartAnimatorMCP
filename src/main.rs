@@ -11,17 +11,20 @@ async fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() >= 2 && args[1] == "render" {
         if args.len() < 3 {
-            eprintln!("Usage: flowchart-mcp render <scene-file>");
+            eprintln!("Usage: flowchart-mcp render <scene-file> [output-path]");
             process::exit(1);
         }
         let path = &args[2];
-        let scene = match load_scene_from_file(Path::new(path)) {
+        let mut scene = match load_scene_from_file(Path::new(path)) {
             Ok(s) => s,
             Err(e) => {
                 eprintln!("Failed to load {}: {}", path, e);
                 process::exit(1);
             }
         };
+        if let Some(out) = args.get(3) {
+            scene.output_path = out.clone();
+        }
         match render_scene(scene) {
             Ok(res) => {
                 println!(
