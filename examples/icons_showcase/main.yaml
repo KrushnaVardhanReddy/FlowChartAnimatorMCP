@@ -1,0 +1,117 @@
+title: "Cloud Architecture Icons Showcase"
+theme: "whimsical-dark"
+aspect_ratio: "16:9"
+fps: 30
+step_duration: "1000ms"
+output_path: "/tmp/icons_showcase.gif"
+
+objects:
+  - id: user
+    type: custom
+    label: "Client"
+    icon: "assets/icons/user.svg"
+    row: 0
+    col: 0
+    color: primary
+
+  - id: auth
+    type: custom
+    label: "Auth"
+    icon: "assets/icons/lock.svg"
+    row: 0
+    col: 1
+    color: warning
+
+  - id: api
+    type: custom
+    label: "API Server"
+    icon: "assets/icons/server.svg"
+    row: 0
+    col: 2
+    color: accent
+
+  - id: cloud
+    type: custom
+    label: "Cloud Edge"
+    icon: "assets/icons/cloud.svg"
+    row: 1
+    col: 2
+    color: primary
+
+  - id: worker
+    type: custom
+    label: "Compute"
+    icon: "assets/icons/cpu.svg"
+    row: 1
+    col: 1
+    color: success
+
+  - id: db
+    type: custom
+    label: "Database"
+    icon: "assets/icons/database.svg"
+    row: 1
+    col: 0
+    color: accent
+
+edges:
+  - from: user
+    to: auth
+    label: "login"
+  - from: auth
+    to: api
+    label: "token"
+  - from: api
+    to: cloud
+    label: "route"
+  - from: cloud
+    to: worker
+    label: "dispatch"
+  - from: worker
+    to: db
+    label: "persist"
+
+steps:
+  - action: caption
+    text: "Client authenticates with the security gateway"
+  - action: highlight
+    target: user
+    color: primary
+  - action: send_packet
+    from: user
+    to: auth
+    label: "JWT"
+    color: warning
+
+  - action: caption
+    text: "Verified request reaches the API server"
+  - action: send_packet
+    from: auth
+    to: api
+    label: "OK"
+    color: accent
+
+  - action: caption
+    text: "Cloud edge dispatches job to compute worker"
+  - action: send_packet
+    from: api
+    to: cloud
+    color: primary
+  - action: send_packet
+    from: cloud
+    to: worker
+    label: "task"
+    color: success
+
+  - action: caption
+    text: "Worker persists results to the database"
+  - action: send_packet
+    from: worker
+    to: db
+    label: "write"
+    color: accent
+  - action: highlight
+    target: db
+    color: success
+  - action: wait
+    duration: "800ms"

@@ -1,0 +1,49 @@
+groups:
+  - id: encoder
+    label: "2. Encoder Block (×N)"
+
+objects:
+  - id: enc_attn
+    type: custom
+    component: attention_block
+    label: "Multi-Head\nSelf-Attention"
+    group: encoder
+  - id: enc_norm1
+    type: custom
+    component: norm_block
+    label: "Add & Norm"
+    group: encoder
+  - id: enc_ffn
+    type: card
+    label: "Feed-Forward\nNetwork"
+    group: encoder
+  - id: enc_norm2
+    type: custom
+    component: norm_block
+    label: "Add & Norm"
+    group: encoder
+
+edges:
+  - { from: pos_enc, to: enc_attn, label: "X", style: solid }
+  - { from: enc_attn, to: enc_norm1, label: "Residual", style: solid }
+  - { from: enc_norm1, to: enc_ffn, style: solid }
+  - { from: enc_ffn, to: enc_norm2, label: "Residual", style: solid }
+
+steps:
+  - action: send_packet
+    from: pos_enc
+    to: enc_attn
+    duration_ms: 700
+    caption: "2. Encoder: Multi-Head Self-Attention relates every token to every other"
+  - action: send_packet
+    from: enc_attn
+    to: enc_norm1
+    duration_ms: 500
+  - action: send_packet
+    from: enc_norm1
+    to: enc_ffn
+    duration_ms: 500
+  - action: send_packet
+    from: enc_ffn
+    to: enc_norm2
+    duration_ms: 500

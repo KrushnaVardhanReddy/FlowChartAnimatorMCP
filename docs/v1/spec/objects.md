@@ -5,6 +5,7 @@
 * `database` — Cylinder shape with label.
 * `user` — Circle/person icon with label.
 * `cloud` — Cloud silhouette with label.
+* `terminal` — Dark terminal window with macOS-style titlebar dots, monospace text, and progressive typing support.
 * `group` — Labeled container box grouping child objects (mapped to Graphviz `cluster_<id>`).
 * `edge` — Directed arrow connecting two objects, with optional `label`, `color`, and `style` (`solid` | `dashed` | `dotted`).
 

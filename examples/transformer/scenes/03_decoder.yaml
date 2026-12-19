@@ -1,0 +1,63 @@
+groups:
+  - id: decoder
+    label: "3. Decoder Block (×N)"
+  - id: output_head
+    label: "4. Output Projection"
+
+objects:
+  - id: dec_masked_attn
+    type: custom
+    component: attention_block
+    label: "Masked Multi-Head\nSelf-Attention"
+    group: decoder
+  - id: dec_cross_attn
+    type: custom
+    component: attention_block
+    label: "Cross-Attention\n(Q from Dec, K/V from Enc)"
+    group: decoder
+  - id: dec_ffn
+    type: card
+    label: "Feed-Forward\nNetwork"
+    group: decoder
+  - id: linear
+    type: card
+    label: "Linear Layer"
+    group: output_head
+  - id: softmax
+    type: cloud
+    label: "Softmax\nProbabilities"
+    group: output_head
+
+edges:
+  - { from: enc_norm2, to: dec_cross_attn, label: "K, V Memory", style: dashed, color: "#38BDF8" }
+  - { from: dec_masked_attn, to: dec_cross_attn, label: "Q", style: solid }
+  - { from: dec_cross_attn, to: dec_ffn, style: solid }
+  - { from: dec_ffn, to: linear, style: solid }
+  - { from: linear, to: softmax, label: "Logits", style: solid }
+
+steps:
+  - action: send_packet
+    from: enc_norm2
+    to: dec_cross_attn
+    duration_ms: 800
+    caption: "3. Decoder: Cross-Attention attends to Encoder K, V memory"
+  - action: send_packet
+    from: dec_masked_attn
+    to: dec_cross_attn
+    duration_ms: 600
+  - action: send_packet
+    from: dec_cross_attn
+    to: dec_ffn
+    duration_ms: 500
+  - action: send_packet
+    from: dec_ffn
+    to: linear
+    duration_ms: 700
+    caption: "4. Linear + Softmax outputs next-token probabilities"
+  - action: send_packet
+    from: linear
+    to: softmax
+    duration_ms: 700
+  - action: wait
+    duration_ms: 1000
+    caption: "Attention Is All You Need — parallelizable sequence modeling!"

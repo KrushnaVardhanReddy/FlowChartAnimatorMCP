@@ -1,0 +1,114 @@
+groups:
+  - id: input_prep
+    label: "1. Input & Positional Encoding"
+  - id: encoder
+    label: "2. Encoder Block (×N)"
+  - id: decoder
+    label: "3. Decoder Block (×N)"
+  - id: output_head
+    label: "4. Output Projection"
+
+objects:
+  - id: tokens
+    type: user
+    label: "Input Tokens"
+    group: input_prep
+    row: 5
+    col: 0
+    width: {{ values.node_width }}
+    height: {{ values.node_height }}
+  - id: embed
+    type: card
+    label: "Input Embedding"
+    group: input_prep
+    row: 4
+    col: 0
+    width: {{ values.node_width }}
+    height: {{ values.node_height }}
+  - id: pos_enc
+    type: card
+    label: "Positional Encoding"
+    group: input_prep
+    row: 3
+    col: 0
+    width: {{ values.node_width }}
+    height: {{ values.node_height }}
+
+  - id: enc_attn
+    type: card
+    label: "Multi-Head\nSelf-Attention"
+    group: encoder
+    row: 2
+    col: 0
+    width: {{ values.node_width }}
+    height: {{ values.node_height }}
+  - id: enc_ffn
+    type: card
+    label: "Feed-Forward\nNetwork"
+    group: encoder
+    row: 1
+    col: 0
+    width: {{ values.node_width }}
+    height: {{ values.node_height }}
+  - id: enc_norm2
+    type: card
+    label: "Add & Norm"
+    group: encoder
+    row: 0
+    col: 0
+    width: {{ values.node_width }}
+    height: {{ values.node_height }}
+
+  - id: dec_masked_attn
+    type: card
+    label: "Masked Multi-Head\nSelf-Attention"
+    group: decoder
+    row: 3
+    col: 1
+    width: {{ values.node_width }}
+    height: {{ values.node_height }}
+  - id: dec_cross_attn
+    type: card
+    label: "Cross-Attention\n(Q from Dec, K/V from Enc)"
+    group: decoder
+    row: 2
+    col: 1
+    width: {{ values.node_width }}
+    height: {{ values.node_height }}
+  - id: dec_ffn
+    type: card
+    label: "Feed-Forward\nNetwork"
+    group: decoder
+    row: 1
+    col: 1
+    width: {{ values.node_width }}
+    height: {{ values.node_height }}
+
+  - id: linear
+    type: card
+    label: "Linear Layer"
+    group: output_head
+    row: 0
+    col: 1
+    width: {{ values.node_width }}
+    height: {{ values.node_height }}
+  - id: softmax
+    type: cloud
+    label: "Softmax\nProbabilities"
+    group: output_head
+    row: 0
+    col: 2
+    width: {{ values.node_width }}
+    height: {{ values.node_height }}
+
+edges:
+  - { from: tokens, to: embed, label: "Token IDs", style: solid }
+  - { from: embed, to: pos_enc, label: "+ Sin/Cos", style: solid }
+  - { from: pos_enc, to: enc_attn, label: "X", style: solid }
+  - { from: enc_attn, to: enc_ffn, label: "Residual", style: solid }
+  - { from: enc_ffn, to: enc_norm2, label: "Residual", style: solid }
+  - { from: enc_norm2, to: dec_cross_attn, label: "K, V Memory", style: dashed, color: "#38BDF8" }
+  - { from: dec_masked_attn, to: dec_cross_attn, label: "Q", style: solid }
+  - { from: dec_cross_attn, to: dec_ffn, style: solid }
+  - { from: dec_ffn, to: linear, style: solid }
+  - { from: linear, to: softmax, label: "Logits", style: solid }

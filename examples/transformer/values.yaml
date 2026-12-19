@@ -1,0 +1,6 @@
+theme: whimsical-dark
+aspect_ratio: "16:9"
+fps: 30
+step_duration: 1200
+node_width: 220
+node_height: 64

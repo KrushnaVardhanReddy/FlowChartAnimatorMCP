@@ -1,0 +1,104 @@
+title: "Kafka Event Streaming"
+theme: whimsical-dark
+aspect_ratio: "1:1"
+fps: 30
+step_duration: 1100ms
+output_path: /tmp/kafka_events.mp4
+tts:
+  provider: http
+  voice: af_heart
+  endpoint: http://localhost:3030/v1/audio/speech
+
+objects:
+  - id: producer
+    type: server
+    label: "Order Service"
+    row: 0
+    col: 1
+    fill: "#3B82F6"
+  - id: broker
+    type: queue
+    label: "Kafka Topic: orders"
+    row: 1
+    col: 1
+    fill: "#F59E0B"
+  - id: billing
+    type: server
+    label: "Billing Consumer"
+    row: 2
+    col: 0
+    fill: "#10B981"
+  - id: inventory
+    type: server
+    label: "Inventory Consumer"
+    row: 2
+    col: 1
+    fill: "#8B5CF6"
+  - id: analytics
+    type: database
+    label: "Analytics Sink"
+    row: 2
+    col: 2
+    fill: "#EC4899"
+
+edges:
+  - { from: producer, to: broker, label: "Publish", style: solid }
+  - { from: broker, to: billing, label: "Partition 0", style: solid }
+  - { from: broker, to: inventory, label: "Partition 1", style: solid }
+  - { from: broker, to: analytics, label: "Partition 2", style: solid }
+
+steps:
+  - action: caption
+    text: "Order Service publishes event to Kafka"
+  - action: send_packet
+    from: producer
+    to: broker
+    label: "OrderCreated"
+    color: "#60A5FA"
+    duration: 1100ms
+    narration: { text: "The order service publishes an OrderCreated event to the Kafka broker." }
+  - action: highlight
+    target: broker
+    color: "#FBBF24"
+    duration: 1000ms
+
+  - action: caption
+    text: "Consumers process event in parallel"
+  - action: parallel
+    steps:
+      - action: send_packet
+        from: broker
+        to: billing
+        label: "Charge"
+        color: "#34D399"
+        duration: 1100ms
+        narration: { text: "Billing, inventory, and analytics consumers process the event in parallel." }
+      - action: send_packet
+        from: broker
+        to: inventory
+        label: "Reserve"
+        color: "#A78BFA"
+        duration: 1100ms
+      - action: send_packet
+        from: broker
+        to: analytics
+        label: "Track"
+        color: "#F472B6"
+        duration: 1100ms
+
+  - action: parallel
+    steps:
+      - action: highlight
+        target: billing
+        color: "#10B981"
+        duration: 1000ms
+      - action: highlight
+        target: inventory
+        color: "#10B981"
+        duration: 1000ms
+      - action: highlight
+        target: analytics
+        color: "#10B981"
+        duration: 1000ms
+  - action: wait
+    duration: 800ms

@@ -74,6 +74,20 @@ cargo build --release
 
 ---
 
+## Grid Layout (`row`, `col`)
+
+There is **no fixed row or column limit** — the grid is **dynamic** and automatically sizes to `(max_row + 1)` rows × `(max_col + 1)` columns based on your objects:
+
+- **0-indexed**: `(0, 0)` is top-left (`row` increases downward, `col` increases rightward).
+- **Auto-sizing**: Each column expands to the widest object in that column (default `160px`, gap `64px`), and each row expands to the tallest object in that row (default `72px`, gap `56px`).
+- **Auto-fit**: The camera scales the entire grid to fit the output resolution.
+
+![Grid Layout Matrix](docs/assets/grid_matrix.gif)
+
+*Generated from [`examples/grid_matrix.yaml`](examples/grid_matrix.yaml)*
+
+---
+
 ## Example Tool Payload
 
 Behind the scenes, your AI assistant invokes `create_flowchart_animation` using structured JSON/YAML like this:

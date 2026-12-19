@@ -1,0 +1,80 @@
+steps:
+  - action: highlight
+    target: tokens
+    duration_ms: {{ values.step_duration }}
+    caption: "1. Tokens are embedded and combined with Positional Encoding"
+
+  - action: send_packet
+    from: tokens
+    to: embed
+    duration_ms: {{ values.step_duration }}
+    caption: "Converting discrete tokens into dense vectors..."
+
+  - action: send_packet
+    from: embed
+    to: pos_enc
+    duration_ms: {{ values.step_duration }}
+    caption: "Adding sine/cosine positional signals for word order"
+
+  - action: highlight
+    target: enc_attn
+    duration_ms: {{ values.step_duration }}
+    caption: "2. Encoder: Multi-Head Self-Attention relates every token to every other"
+
+  - action: send_packet
+    from: pos_enc
+    to: enc_attn
+    duration_ms: {{ values.step_duration }}
+
+  - action: send_packet
+    from: enc_attn
+    to: enc_ffn
+    duration_ms: {{ values.step_duration }}
+    caption: "Position-wise Feed-Forward Network transforms each representation"
+
+  - action: send_packet
+    from: enc_ffn
+    to: enc_norm2
+    duration_ms: {{ values.step_duration }}
+    caption: "Encoder outputs rich contextual Keys (K) and Values (V)"
+
+  - action: highlight
+    target: dec_cross_attn
+    duration_ms: {{ values.step_duration }}
+    caption: "3. Decoder: Masked Self-Attention + Cross-Attention attends to Encoder K, V"
+
+  - action: send_packet
+    from: enc_norm2
+    to: dec_cross_attn
+    duration_ms: {{ values.step_duration }}
+
+  - action: send_packet
+    from: dec_masked_attn
+    to: dec_cross_attn
+    duration_ms: {{ values.step_duration }}
+    caption: "Decoder Queries (Q) attend over Encoder memory"
+
+  - action: send_packet
+    from: dec_cross_attn
+    to: dec_ffn
+    duration_ms: {{ values.step_duration }}
+
+  - action: highlight
+    target: linear
+    duration_ms: {{ values.step_duration }}
+    caption: "4. Linear layer projects to vocabulary size"
+
+  - action: send_packet
+    from: dec_ffn
+    to: linear
+    duration_ms: {{ values.step_duration }}
+
+  - action: send_packet
+    from: linear
+    to: softmax
+    duration_ms: {{ values.step_duration }}
+    caption: "Softmax outputs next-token probabilities"
+
+  - action: wait
+    duration_ms: {{ values.step_duration }}
+    caption: "Attention Is All You Need — parallelizable sequence modeling!"

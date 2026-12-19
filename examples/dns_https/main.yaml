@@ -1,0 +1,90 @@
+title: "DNS to HTTPS Request"
+theme: whimsical-light
+aspect_ratio: "9:16"
+fps: 30
+step_duration: 1100ms
+output_path: /tmp/dns_https.mp4
+tts:
+  provider: http
+  voice: af_heart
+  endpoint: http://localhost:3030/v1/audio/speech
+
+objects:
+  - id: browser
+    type: actor
+    label: "Browser"
+    row: 0
+    col: 0
+    fill: "#DBEAFE"
+    stroke: "#2563EB"
+  - id: dns
+    type: database
+    label: "DNS Resolver"
+    row: 1
+    col: 1
+    fill: "#FEF3C7"
+    stroke: "#D97706"
+  - id: tcp
+    type: server
+    label: "TCP + TLS Handshake"
+    row: 2
+    col: 0
+    fill: "#EDE9FE"
+    stroke: "#7C3AED"
+  - id: server
+    type: server
+    label: "Origin Server"
+    row: 3
+    col: 0
+    fill: "#D1FAE5"
+    stroke: "#059669"
+
+edges:
+  - { from: browser, to: dns, label: "1. Lookup", style: solid }
+  - { from: browser, to: tcp, label: "2. Connect", style: solid }
+  - { from: tcp, to: server, label: "3. HTTPS GET", style: solid }
+
+steps:
+  - action: caption
+    text: "Browser resolves domain name via DNS"
+  - action: send_packet
+    from: browser
+    to: dns
+    label: "example.com?"
+    color: "#D97706"
+    duration: 1000ms
+    narration: { text: "The browser resolves the domain name example.com via DNS." }
+  - action: highlight
+    target: dns
+    color: "#F59E0B"
+    duration: 1000ms
+
+  - action: caption
+    text: "Establish TCP connection and TLS handshake"
+  - action: send_packet
+    from: browser
+    to: tcp
+    label: "SYN + ClientHello"
+    color: "#7C3AED"
+    duration: 1100ms
+    narration: { text: "Next, it establishes a TCP connection and performs a TLS handshake." }
+  - action: highlight
+    target: tcp
+    color: "#7C3AED"
+    duration: 1000ms
+
+  - action: caption
+    text: "Send encrypted HTTPS request to origin"
+  - action: send_packet
+    from: tcp
+    to: server
+    label: "GET /index.html"
+    color: "#059669"
+    duration: 1100ms
+    narration: { text: "Finally, it sends an encrypted HTTPS request to the origin server." }
+  - action: highlight
+    target: server
+    color: "#059669"
+    duration: 1000ms
+  - action: wait
+    duration: 800ms

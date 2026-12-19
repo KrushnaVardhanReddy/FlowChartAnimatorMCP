@@ -1,0 +1,188 @@
+title: "Transformer Architecture — Attention Is All You Need"
+theme: whimsical-dark
+aspect_ratio: "16:9"
+direction: LR
+fps: 30
+audio_path: /tmp/ambient.mp3
+output_path: /tmp/transformer_architecture.mp4
+
+groups:
+  - id: input_prep
+    label: "1. Input & Positional Encoding"
+  - id: encoder
+    label: "2. Encoder Block (×N)"
+  - id: decoder
+    label: "3. Decoder Block (×N)"
+  - id: output_head
+    label: "4. Output Projection"
+
+objects:
+  - id: tokens
+    type: user
+    label: "Input Tokens"
+    group: input_prep
+  - id: embed
+    type: card
+    label: "Input Embedding"
+    group: input_prep
+  - id: pos_enc
+    type: card
+    label: "Positional Encoding"
+    group: input_prep
+
+  - id: enc_attn
+    type: card
+    label: "Multi-Head\nSelf-Attention"
+    group: encoder
+  - id: enc_norm1
+    type: card
+    label: "Add & Norm"
+    group: encoder
+  - id: enc_ffn
+    type: card
+    label: "Feed-Forward\nNetwork"
+    group: encoder
+  - id: enc_norm2
+    type: card
+    label: "Add & Norm"
+    group: encoder
+
+  - id: dec_masked_attn
+    type: card
+    label: "Masked Multi-Head\nSelf-Attention"
+    group: decoder
+  - id: dec_cross_attn
+    type: card
+    label: "Cross-Attention\n(Q from Dec, K/V from Enc)"
+    group: decoder
+  - id: dec_ffn
+    type: card
+    label: "Feed-Forward\nNetwork"
+    group: decoder
+
+  - id: linear
+    type: card
+    label: "Linear Layer"
+    group: output_head
+  - id: softmax
+    type: cloud
+    label: "Softmax\nProbabilities"
+    group: output_head
+
+edges:
+  - { from: tokens, to: embed, label: "Token IDs", style: solid }
+  - { from: embed, to: pos_enc, label: "+ Sin/Cos", style: solid }
+  - { from: pos_enc, to: enc_attn, label: "X", style: solid }
+  - { from: enc_attn, to: enc_norm1, label: "Residual", style: solid }
+  - { from: enc_norm1, to: enc_ffn, style: solid }
+  - { from: enc_ffn, to: enc_norm2, label: "Residual", style: solid }
+  - { from: enc_norm2, to: dec_cross_attn, label: "K, V Memory", style: dashed, color: "#38BDF8" }
+  - { from: dec_masked_attn, to: dec_cross_attn, label: "Q", style: solid }
+  - { from: dec_cross_attn, to: dec_ffn, style: solid }
+  - { from: dec_ffn, to: linear, style: solid }
+  - { from: linear, to: softmax, label: "Logits", style: solid }
+
+steps:
+  - action: zoom_to
+    target: embed
+    duration_ms: 1400
+    caption: "1. Tokens are embedded and combined with Positional Encoding"
+
+  - action: wait
+    duration_ms: 1000
+
+  - action: send_packet
+    from: tokens
+    to: embed
+    duration_ms: 1200
+    caption: "Converting discrete tokens into dense vectors..."
+
+  - action: send_packet
+    from: embed
+    to: pos_enc
+    duration_ms: 1200
+    caption: "Adding sine/cosine positional signals for word order"
+
+  - action: wait
+    duration_ms: 1000
+
+  - parallel:
+      - action: zoom_to
+        target: enc_attn
+        duration_ms: 1500
+      - action: send_packet
+        from: pos_enc
+        to: enc_attn
+        duration_ms: 1500
+    caption: "2. Encoder: Multi-Head Self-Attention relates every token to every other"
+
+  - action: wait
+    duration_ms: 1000
+
+  - action: send_packet
+    from: enc_attn
+    to: enc_norm1
+    duration_ms: 1200
+    caption: "Residual connection + LayerNorm stabilizes gradients"
+
+  - action: send_packet
+    from: enc_norm1
+    to: enc_ffn
+    duration_ms: 1200
+    caption: "Position-wise Feed-Forward Network transforms each representation"
+
+  - action: send_packet
+    from: enc_ffn
+    to: enc_norm2
+    duration_ms: 1200
+    caption: "Encoder outputs rich contextual Keys (K) and Values (V)"
+
+  - action: wait
+    duration_ms: 1000
+
+  - parallel:
+      - action: zoom_to
+        target: dec_cross_attn
+        duration_ms: 1800
+      - action: send_packet
+        from: enc_norm2
+        to: dec_cross_attn
+        duration_ms: 1800
+    caption: "3. Decoder: Masked Self-Attention + Cross-Attention attends to Encoder K, V"
+
+  - action: wait
+    duration_ms: 1000
+
+  - action: send_packet
+    from: dec_masked_attn
+    to: dec_cross_attn
+    duration_ms: 1300
+    caption: "Decoder Queries (Q) attend over Encoder memory"
+
+  - action: send_packet
+    from: dec_cross_attn
+    to: dec_ffn
+    duration_ms: 1200
+
+  - action: wait
+    duration_ms: 1000
+
+  - parallel:
+      - action: zoom_to
+        target: softmax
+        duration_ms: 1500
+      - action: send_packet
+        from: dec_ffn
+        to: linear
+        duration_ms: 1500
+    caption: "4. Linear layer projects to vocabulary size"
+
+  - action: send_packet
+    from: linear
+    to: softmax
+    duration_ms: 1400
+    caption: "Softmax outputs next-token probabilities"
+
+  - action: wait
+    duration_ms: 1000
+    caption: "Attention Is All You Need — parallelizable sequence modeling!"

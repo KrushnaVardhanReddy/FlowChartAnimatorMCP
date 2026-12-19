@@ -1,0 +1,197 @@
+title: "Break Apart Addition: 32 + 64 = 96"
+theme: whimsical-light
+aspect_ratio: "16:9"
+fps: 30
+output_path: /tmp/math_addition.mp4
+
+tts:
+  provider: http
+  voice: af_heart
+  endpoint: http://localhost:3030/v1/audio/speech
+
+components:
+  num_box:
+    shape: rect
+    fill: "#E0F2FE"
+    stroke: "#0284C7"
+    radius: 10
+  tens_box:
+    shape: rect
+    fill: "#FCA5A5"
+    stroke: "#DC2626"
+    radius: 10
+  ones_box:
+    shape: rect
+    fill: "#FEF08A"
+    stroke: "#CA8A04"
+    radius: 10
+  sum_box:
+    shape: pill
+    fill: "#DDD6FE"
+    stroke: "#6D28D9"
+    radius: 14
+  final_box:
+    shape: pill
+    fill: "#BBF7D0"
+    stroke: "#16A34A"
+    radius: 16
+
+objects:
+  - id: n1
+    type: custom
+    component: num_box
+    label: "32"
+    row: 0
+    col: 0
+    width: 160
+    height: 64
+  - id: n2
+    type: custom
+    component: num_box
+    label: "64"
+    row: 0
+    col: 2
+    width: 160
+    height: 64
+
+  - id: t1
+    type: custom
+    component: tens_box
+    label: "30"
+    row: 1
+    col: 0
+    width: 140
+    height: 60
+  - id: o1
+    type: custom
+    component: ones_box
+    label: "2"
+    row: 1
+    col: 1
+    width: 140
+    height: 60
+  - id: t2
+    type: custom
+    component: tens_box
+    label: "60"
+    row: 1
+    col: 2
+    width: 140
+    height: 60
+  - id: o2
+    type: custom
+    component: ones_box
+    label: "4"
+    row: 1
+    col: 3
+    width: 140
+    height: 60
+
+  - id: add_tens
+    type: custom
+    component: sum_box
+    label: "30 + 60 = 90"
+    row: 2
+    col: 0
+    width: 200
+    height: 64
+  - id: add_ones
+    type: custom
+    component: sum_box
+    label: "2 + 4 = 6"
+    row: 2
+    col: 2
+    width: 200
+    height: 64
+
+  - id: total
+    type: custom
+    component: final_box
+    label: "90 + 6 = 96!"
+    row: 3
+    col: 1
+    width: 220
+    height: 70
+
+edges:
+  - { from: n1, to: t1, style: dashed }
+  - { from: n1, to: o1, style: dashed }
+  - { from: n2, to: t2, style: dashed }
+  - { from: n2, to: o2, style: dashed }
+  - { from: t1, to: add_tens, style: solid }
+  - { from: t2, to: add_tens, style: solid }
+  - { from: o1, to: add_ones, style: solid }
+  - { from: o2, to: add_ones, style: solid }
+  - { from: add_tens, to: total, style: solid }
+  - { from: add_ones, to: total, style: solid }
+
+steps:
+  - parallel:
+      - action: highlight
+        target: n1
+        duration_ms: 1200
+      - action: highlight
+        target: n2
+        duration_ms: 1200
+    caption: "Let's add 32 + 64 using Break Apart!"
+    narration: { text: "Let's add 32 plus 64 using the break apart method." }
+
+  - parallel:
+      - action: send_packet
+        from: n1
+        to: t1
+        duration_ms: 1200
+      - action: send_packet
+        from: n1
+        to: o1
+        duration_ms: 1200
+      - action: send_packet
+        from: n2
+        to: t2
+        duration_ms: 1200
+      - action: send_packet
+        from: n2
+        to: o2
+        duration_ms: 1200
+    caption: "Break 32 into 30 + 2, and 64 into 60 + 4"
+    narration: { text: "First, break 32 into 30 and 2, and break 64 into 60 and 4." }
+
+  - parallel:
+      - action: send_packet
+        from: t1
+        to: add_tens
+        duration_ms: 1200
+      - action: send_packet
+        from: t2
+        to: add_tens
+        duration_ms: 1200
+    caption: "Add the tens: 30 + 60 = 90"
+    narration: { text: "Next, add the tens: 30 plus 60 equals 90." }
+
+  - parallel:
+      - action: send_packet
+        from: o1
+        to: add_ones
+        duration_ms: 1200
+      - action: send_packet
+        from: o2
+        to: add_ones
+        duration_ms: 1200
+    caption: "Add the ones: 2 + 4 = 6"
+    narration: { text: "Then, add the ones: 2 plus 4 equals 6." }
+
+  - parallel:
+      - action: send_packet
+        from: add_tens
+        to: total
+        duration_ms: 1400
+      - action: send_packet
+        from: add_ones
+        to: total
+        duration_ms: 1400
+    caption: "Combine them: 90 + 6 = 96!"
+    narration: { text: "Finally, combine them: 90 plus 6 equals 96." }
+
+  - action: wait
+    duration_ms: 1200
+    caption: "32 + 64 = 96!"

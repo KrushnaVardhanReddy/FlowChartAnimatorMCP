@@ -1,0 +1,31 @@
+title: "Terminal Typing Demo"
+theme: whimsical-dark
+aspect_ratio: "16:9"
+direction: LR
+fps: 30
+output_path: /home/krushna/Project/FlowChartAnimatorMCP/docs/assets/terminal_demo.gif
+
+objects:
+  - id: term
+    type: terminal
+    width: 680
+    height: 300
+    font_size: 18
+
+steps:
+  - action: type_text
+    target: term
+    prompt: "$ "
+    text: "curl -s https://api.example.com/status"
+    duration_ms: 1500
+    caption: "1. Sending API health check request"
+  - action: type_text
+    target: term
+    text: "{\n  \"status\": \"ok\",\n  \"uptime\": \"99.98%\",\n  \"latency_ms\": 14\n}"
+    append: true
+    cursor: false
+    duration_ms: 1000
+    caption: "2. Receiving JSON response"
+  - action: wait
+    duration_ms: 800
+    caption: "3. Service is healthy"

@@ -1,0 +1,11 @@
+components:
+  attention_block:
+    shape: rect
+    fill: "#1E3A8A"
+    stroke: "#60A5FA"
+    radius: 12
+  norm_block:
+    shape: pill
+    fill: "#065F46"
+    stroke: "#34D399"
+    radius: 16

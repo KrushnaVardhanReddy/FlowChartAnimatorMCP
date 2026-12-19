@@ -1,0 +1,10 @@
+imports:
+  - ./components.yaml
+  - ./layout.yaml
+  - ./steps.yaml
+
+title: "Transformer Architecture — Attention Is All You Need"
+theme: "{{ values.theme }}"
+aspect_ratio: "{{ values.aspect_ratio }}"
+fps: {{ values.fps }}
+output_path: /tmp/transformer_architecture.mp4
